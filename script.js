@@ -1623,7 +1623,7 @@ function updateChangeCapsuleField(){
 
       if (statusElement) {
         statusElement.hidden = false;
-        statusElement.textContent = isExisting ? 'Zahtjev se sprema i šalje…' : 'Upit se sprema i šalje…';
+        statusElement.textContent = isExisting ? 'TEST: zahtjev se šalje…' : 'TEST: upit se šalje…';
       }
       if (submitButton) {
         submitButton.disabled = true;
@@ -1633,6 +1633,9 @@ function updateChangeCapsuleField(){
       let savedInSupabase = false;
       try {
         const payload = { turnstile_token: '' };
+        if (form.querySelector('[name="botcheck"]')?.checked) throw new Error('Sigurnosna provjera nije potvrđena.');
+        const fields = Object.fromEntries(new FormData(form));
+        delete fields['cf-turnstile-response'];
         payload.turnstile_token = form.querySelector('[name="cf-turnstile-response"]')?.value || '';
         if (!payload.turnstile_token) {
           throw new Error('Molimo dovršite Cloudflare sigurnosnu provjeru prije slanja.');
@@ -1641,15 +1644,15 @@ function updateChangeCapsuleField(){
         const verificationResponse = await fetch('/api/preview-turnstile', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: payload.turnstile_token })
+          body: JSON.stringify({ token: payload.turnstile_token, kind: isExisting ? 'existing' : 'new', fields })
         });
         const verification = await verificationResponse.json();
-        if (!verificationResponse.ok || verification.success !== true || verification.test_mode !== true) {
-          throw new Error('Sigurnosna provjera nije potvrđena.');
+        if (!verificationResponse.ok || verification.success !== true || verification.test_mode !== true || verification.email_sent !== true) {
+          throw new Error(verification.message || 'Sigurnosna provjera ili slanje e-maila nije potvrđeno.');
         }
         if (statusElement) {
           statusElement.hidden = false;
-          statusElement.textContent = 'TEST: sigurnosna provjera uspješna. E-mail nije poslan i upit nije spremljen.';
+          statusElement.textContent = 'TEST: sigurnosna provjera uspješna. Web3Forms je potvrdio slanje e-maila. Upit nije spremljen u Supabase.';
         }
         if (submitButton) {
           submitButton.disabled = false;
