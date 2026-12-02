@@ -1513,7 +1513,7 @@ function updateChangeCapsuleField(){
   const forms = [document.getElementById('order-form'), document.getElementById('customer-change-form')].filter(Boolean);
   const supabaseFunctionUrl = 'https://wbupmpqymavxjxatwzsh.supabase.co/functions/v1/zfk-customer-requests';
   // Safe end-to-end Turnstile check: validates the token but does not save a request or send email.
-  const turnstileTestMode = new URLSearchParams(window.location.search).get('zfk-turnstile-test') === '1';
+  const turnstileTestMode = true;
 
   function canonicalMachine(value) {
     const normalized = String(value || '').trim();
@@ -1593,7 +1593,7 @@ function updateChangeCapsuleField(){
 
   forms.forEach(form => {
     form.setAttribute('method', 'POST');
-    form.setAttribute('action', 'https://api.web3forms.com/submit');
+    form.setAttribute('action', '/api/preview-turnstile');
     form.addEventListener('submit', async event => {
       if (event.defaultPrevented) return;
       event.preventDefault();
@@ -1642,128 +1642,29 @@ function updateChangeCapsuleField(){
           throw new Error('Nedostaju obavezni podaci za spremanje zahtjeva.');
         }
 
-        // Preserve the existing no-email/no-save Turnstile diagnostic mode.
-        if (turnstileTestMode) {
-          const databaseResponse = await fetch(supabaseFunctionUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const databaseResult = await databaseResponse.json().catch(() => ({}));
-          if (!databaseResponse.ok || databaseResult.success !== true) {
-            throw new Error(databaseResult.message || 'Spremanje zahtjeva u evidenciju nije uspjelo.');
-          }
-          {
-            if (databaseResult.test_mode !== true) throw new Error('Testni način rada nije potvrđen. Zahtjev nije poslan.');
-            if (statusElement) {
-              statusElement.hidden = false;
-              statusElement.textContent = 'Sigurnosna provjera uspješna. Probni test nije spremljen i e-mail nije poslan.';
-            }
-            if (submitButton) {
-              submitButton.innerHTML = 'Sigurnosna provjera uspješna ✓';
-              submitButton.setAttribute('aria-label', 'Cloudflare sigurnosna provjera uspješna');
-            }
-            window.setTimeout(() => {
-              if (window.turnstile) {
-                const widget = form.querySelector('.cf-turnstile');
-                if (widget) window.turnstile.reset(widget);
-              }
-              if (submitButton) {
-                submitButton.disabled = false;
-                submitButton.removeAttribute('aria-busy');
-                submitButton.innerHTML = originalButtonText;
-                submitButton.removeAttribute('aria-label');
-              }
-            }, 5000);
-            return;
-          }
-        }
-
-        const formData = new FormData(form);
-        formData.delete('cf-turnstile-response');
-        if (isExisting) {
-          const quantityField = document.getElementById('change-quantity');
-          if (quantityField && quantityField.value === 'same') {
-            formData.set('Nova mjesečna količina ili samo promjena vrste kapsula', 'Bez promjene mjesečne količine; zahtjev se odnosi na odabir kapsula i/ili promjenu aparata.');
-          }
-        }
-        const response = await fetch('https://api.web3forms.com/submit', {
+        // Preview only: send only the token to the isolated, non-writing endpoint.
+        const verificationResponse = await fetch('/api/preview-turnstile', {
           method: 'POST',
-          body: formData,
-          headers: { 'Accept': 'application/json' }
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: payload.turnstile_token })
         });
-        const result = await response.json();
-        if (!response.ok || result.success !== true) {
-          const emailError = new Error(result.message || 'Slanje e-maila nije uspjelo.');
-          emailError.emailNotConfirmed = true;
-          throw emailError;
+        const verification = await verificationResponse.json();
+        if (!verificationResponse.ok || verification.success !== true || verification.test_mode !== true) {
+          throw new Error('Sigurnosna provjera nije potvrđena.');
         }
-
-
-        // Email acceptance is independent of the database. A database outage
-        // must never cause the visitor to resend an already accepted email.
-        let databaseWarning = false;
-        try {
-          const databaseResponse = await fetch(supabaseFunctionUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const databaseResult = await databaseResponse.json().catch(() => ({}));
-          if (!databaseResponse.ok || databaseResult.success !== true) {
-            throw new Error(databaseResult.message || 'Spremanje zahtjeva u evidenciju nije uspjelo.');
-          }
-            savedInSupabase = true;
-        } catch (databaseError) {
-          databaseWarning = true;
-          console.warn('ZFK: e-mail accepted; database recording failed:', databaseError);
-        }
-
         if (statusElement) {
           statusElement.hidden = false;
-          statusElement.textContent = isExisting
-            ? 'Zahtjev je prihvaćen za slanje e-mailom. ' + (databaseWarning ? 'Spremanje u evidenciju nije uspjelo; ne šaljite ponovno. ' : 'Zahtjev je spremljen u evidenciju. ') + 'Promjena se ne primjenjuje dok je ne potvrdimo. Obrazac će se resetirati za 15 sekundi.'
-            : 'Upit je prihvaćen za slanje e-mailom. ' + (databaseWarning ? 'Spremanje u evidenciju nije uspjelo; ne šaljite ponovno. ' : 'Upit je spremljen u evidenciju. ') + 'Obrazac će se resetirati za 15 sekundi.';
+          statusElement.textContent = 'TEST: sigurnosna provjera uspješna. E-mail nije poslan i upit nije spremljen.';
         }
-        if (!isExisting && successElement) successElement.hidden = true;
         if (submitButton) {
-          submitButton.innerHTML = isExisting ? 'Zahtjev poslan ✓' : 'Upit poslan ✓';
-          submitButton.setAttribute('aria-label', isExisting ? 'Zahtjev uspješno poslan' : 'Upit uspješno poslan');
+          submitButton.disabled = false;
+          submitButton.removeAttribute('aria-busy');
         }
-
-        // Keep the success confirmation visible for 15 seconds, then clear the
-        // submitted form and every custom capsule/machine selection.
-        window.setTimeout(() => {
-          form.reset();
-          if (window.turnstile) {
-            const widget = form.querySelector('.cf-turnstile');
-            if (widget) window.turnstile.reset(widget);
-          }
-          selectedCapsules.clear();
-          saveCapsuleSelections();
-          updateCapsuleButtonFeedback();
-          if (isExisting) {
-            const currentModel = document.getElementById('change-model');
-            if (currentModel) currentModel.dispatchEvent(new Event('change', { bubbles: true }));
-            updateChangeCapsuleField();
-            refreshCustomerChangeButtons();
-          } else {
-            resetNewCustomerSelections();
-            syncOrderConditionalRequirements();
-            if (typeof updateSelectedCapsuleField === 'function') updateSelectedCapsuleField();
-            document.dispatchEvent(new Event('zfk:capsules-updated'));
-          }
-          if (statusElement) {
-            statusElement.textContent = '';
-            statusElement.hidden = true;
-          }
-          if (submitButton) {
-            submitButton.disabled = false;
-            submitButton.removeAttribute('aria-busy');
-            submitButton.innerHTML = originalButtonText;
-            submitButton.removeAttribute('aria-label');
-          }
-        }, 15000);
+        if (window.turnstile) {
+          const widget = form.querySelector('.cf-turnstile');
+          if (widget) window.turnstile.reset(widget);
+        }
+        return;
       } catch (error) {
         if (window.turnstile) {
           const widget = form.querySelector('.cf-turnstile');
