@@ -1594,7 +1594,8 @@ function updateChangeCapsuleField(){
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: payload.turnstile_token, kind: isExisting ? 'existing' : 'new', fields, submission_id: submissionId })
         });
-        const verification = await verificationResponse.json();
+        const verification = await verificationResponse.json().catch(() => null);
+        if (!verification) throw new Error('Slanje upita nije potvrđeno. Pokušajte ponovno.');
         if (!verificationResponse.ok || verification.success !== true || verification.email_sent !== true) {
           throw new Error(verification.message || 'Sigurnosna provjera ili slanje e-maila nije potvrđeno.');
         }
