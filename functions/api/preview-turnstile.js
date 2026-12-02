@@ -2,7 +2,7 @@ export async function onRequestPost({request, env}) {
   const reply = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
   const host = new URL(request.url).hostname;
   if (host !== 'turnstile-preview-v2.zagrebfinakava.pages.dev') return reply({success:false},403);
-  if (!env.TURNSTILE_SECRET_KEY || !env.WEB3FORMS_ACCESS_KEY) return reply({success:false,message:'Missing preview secret'},503);
+  if (!env.TURNSTILE_SECRET_KEY || !env.RESEND_API_KEY) return reply({success:false,message:'Missing preview secret'},503);
   try {
     if (request.headers.get('Origin') !== 'https://' + host) return reply({success:false},403);
     const raw = await request.text();
@@ -28,14 +28,19 @@ export async function onRequestPost({request, env}) {
     });
     const result = await response.json();
     if (!response.ok || result.success !== true || result.hostname !== host) return reply({success:false},403);
-    const mail = await fetch('https://api.web3forms.com/submit', {
-      method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({...clean, access_key:env.WEB3FORMS_ACCESS_KEY, from_name:'Zagreb Fina Kava', subject:'TEST ZFK — ' + (kind === 'existing' ? 'Postojeći korisnik' : 'Novi upit') + ' — ' + new Date().toISOString()})
+    const mail = await fetch('https://api.resend.com/emails', {
+      method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + env.RESEND_API_KEY},
+      body:JSON.stringify({
+        from:'Zagreb Fina Kava <upiti@send.zagrebfinakava.com>',
+        to:['zagrebfinakava@proton.me'],
+        reply_to:clean.email,
+        subject:'TEST ZFK — ' + (kind === 'existing' ? 'Postojeći korisnik' : 'Novi upit') + ' — ' + new Date().toISOString(),
+        text:Object.entries(clean).map(([key,value]) => key + ': ' + value).join('\n\n')
+      })
     });
     const sent = await mail.json();
-    if (!mail.ok || sent.success !== true) {
-      const detail = typeof sent.message === 'string' ? sent.message.slice(0,300).split(env.WEB3FORMS_ACCESS_KEY).join('[redacted]').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[email]') : 'Bez dodatne poruke';
-      return reply({success:false,message:'Web3Forms HTTP ' + mail.status + ': ' + detail},502);
+    if (!mail.ok || typeof sent.id !== 'string' || !sent.id) {
+      return reply({success:false,message:'Resend HTTP ' + mail.status + ': slanje nije potvrđeno.'},502);
     }
     return reply({success:true,test_mode:true,email_sent:true});
   } catch { return reply({success:false},502); }
