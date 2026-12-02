@@ -1652,7 +1652,7 @@ function updateChangeCapsuleField(){
         }
         if (statusElement) {
           statusElement.hidden = false;
-          statusElement.textContent = 'TEST: sigurnosna provjera uspješna. Web3Forms je potvrdio slanje e-maila. Upit nije spremljen u Supabase.';
+          statusElement.textContent = 'TEST: sigurnosna provjera uspješna. Resend je prihvatio e-mail za slanje. Upit nije spremljen u Supabase.';
         }
         if (submitButton) {
           submitButton.disabled = false;
