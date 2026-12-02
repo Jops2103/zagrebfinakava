@@ -3,6 +3,7 @@ export async function onRequestPost({request, env}) {
   const host = new URL(request.url).hostname;
   if (host !== 'zagrebfinakava.com') { console.warn('ZFK HOST_MISMATCH'); return reply({success:false},403); }
   if (!env.TURNSTILE_SECRET_KEY || !env.RESEND_API_KEY) return reply({success:false,message:'Service unavailable'},503);
+  let stage = 'REQUEST';
   try {
     if (request.headers.get('Origin') !== 'https://' + host) { console.warn('ZFK ORIGIN_MISMATCH'); return reply({success:false},403); }
     const raw = await request.text();
@@ -23,6 +24,7 @@ export async function onRequestPost({request, env}) {
     for (const key of required) if (!clean[key]) missing.push(key);
     if (missing.length) return reply({success:false,message:'Nedostaju obavezni podaci: ' + missing.join(', ') + '.'},400);
     if (typeof token !== 'string' || !token || token.length > 2048) return reply({success:false},400);
+    stage = 'TURNSTILE';
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({secret:env.TURNSTILE_SECRET_KEY,response:token})
@@ -30,6 +32,8 @@ export async function onRequestPost({request, env}) {
     const result = await response.json();
     if (!response.ok || result.success !== true) { console.warn('ZFK TURNSTILE_FAILED', response.status, JSON.stringify((Array.isArray(result['error-codes']) ? result['error-codes'] : []).filter(v => typeof v === 'string' && /^[a-z-]{1,60}$/.test(v)))); return reply({success:false},403); }
     if (result.hostname !== host) { console.warn('ZFK TURNSTILE_HOSTNAME_MISMATCH'); return reply({success:false},403); }
+    console.info('ZFK TURNSTILE_SUCCESS');
+    stage = 'VALIDATION';
     const existing = kind === 'existing';
     const topic = clean['Vrsta upita'] || '';
     const appliance = topic === 'Želim aparat uz mjesečnu kupnju kapsula';
@@ -63,6 +67,8 @@ export async function onRequestPost({request, env}) {
     const dbPayload = {submission_id, request_type:kind, request_topic:topic, name, email:clean.email, machine, quantity,
       capsule_selection:[...new Set(selections.map(v=>v.name))],
       note:'' + Object.entries(clean).map(([k,v])=>k+': '+v).join('\n').slice(0,4900)};
+    stage = 'RESEND';
+    console.info('ZFK RESEND_REQUEST_STARTED');
     const mail = await fetch('https://api.resend.com/emails', {
       method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + env.RESEND_API_KEY,'Idempotency-Key':'zfk-production/' + submission_id},
       body:JSON.stringify({
@@ -73,10 +79,12 @@ export async function onRequestPost({request, env}) {
         text:Object.entries(clean).map(([key,value]) => key + ': ' + value).join('\n\n')
       })
     });
-    const sent = await mail.json();
-    if (!mail.ok || typeof sent.id !== 'string' || !sent.id) {
+    console.info('ZFK RESEND_RESPONSE', mail.status, (mail.headers.get('content-type') || '').includes('json') ? 'json' : 'non-json');
+    const sent = await mail.json().catch(() => null);
+    if (!mail.ok || typeof sent?.id !== 'string' || !sent.id) {
       return reply({success:false,message:'Resend HTTP ' + mail.status + ': slanje nije potvrđeno.'},502);
     }
+    console.info('ZFK RESEND_SUCCESS');
     let databaseSaved = false;
     let duplicate = false;
     try {
@@ -85,11 +93,12 @@ export async function onRequestPost({request, env}) {
         method:'POST', headers:{'Content-Type':'application/json','x-zfk-internal-key':env.ZFK_INTERNAL_API_KEY},
         body:JSON.stringify(dbPayload), signal:AbortSignal.timeout(8000)
       });
+      console.info('ZFK DATABASE_RESPONSE', db.status);
       const result = await db.json();
       databaseSaved = db.ok && result.success === true && !!result.request_id;
       duplicate = databaseSaved && result.duplicate === true;
       if (!databaseSaved) console.warn('Database not confirmed',db.status);
     } catch { console.warn('Database unavailable'); }
     return reply({success:true,email_sent:true,database_saved:databaseSaved,duplicate,submission_id});
-  } catch { return reply({success:false},502); }
+  } catch { console.warn('ZFK INTERNAL_ERROR', stage); return reply({success:false,message:'Slanje upita nije potvrđeno. Pokušajte ponovno.'},502); }
 }
