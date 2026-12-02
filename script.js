@@ -1602,6 +1602,17 @@ function updateChangeCapsuleField(){
     let inFlight = false;
     let lastFingerprint = null;
     let submissionId = null;
+    const storageKey = 'zfk-preview-submission-v1:' + form.id;
+    const retryWindow = 23 * 60 * 60 * 1000;
+    let submissionCreatedAt = 0;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+      if (saved && /^[0-9a-f]{64}$/.test(saved.fingerprint) && /^[0-9a-f-]{36}$/.test(saved.id) && Date.now() >= saved.createdAt && Date.now() - saved.createdAt < retryWindow) {
+        lastFingerprint = saved.fingerprint;
+        submissionId = saved.id;
+        submissionCreatedAt = saved.createdAt;
+      }
+    } catch { /* Storage unavailable: retain in-memory protection. */ }
     form.setAttribute('method', 'POST');
     form.setAttribute('action', '/api/preview-turnstile');
     form.addEventListener('submit', async event => {
@@ -1642,11 +1653,17 @@ function updateChangeCapsuleField(){
         const fields = Object.fromEntries(new FormData(form));
         delete fields['cf-turnstile-response'];
         delete fields.subject;
-        const fingerprint = JSON.stringify(Object.entries(fields).sort(([a],[b]) => a.localeCompare(b)));
-        if (fingerprint !== lastFingerprint || !submissionId) {
+        const canonical = JSON.stringify(Object.entries(fields).sort(([a],[b]) => a.localeCompare(b)));
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+        const fingerprint = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        if (fingerprint !== lastFingerprint || !submissionId || Date.now() - submissionCreatedAt >= retryWindow) {
           submissionId = crypto.randomUUID();
           lastFingerprint = fingerprint;
+          submissionCreatedAt = Date.now();
         }
+        try {
+          sessionStorage.setItem(storageKey, JSON.stringify({fingerprint, id: submissionId, createdAt: submissionCreatedAt}));
+        } catch { /* Storage unavailable: retain in-memory protection. */ }
         payload.turnstile_token = form.querySelector('[name="cf-turnstile-response"]')?.value || '';
         if (!payload.turnstile_token) {
           throw new Error('Molimo dovršite Cloudflare sigurnosnu provjeru prije slanja.');
@@ -1663,7 +1680,7 @@ function updateChangeCapsuleField(){
         }
         if (statusElement) {
           statusElement.hidden = false;
-          statusElement.textContent = verification.database_saved === true ? 'TEST: Resend je prihvatio e-mail i upit je spremljen u Supabase.' : 'TEST: Resend je prihvatio e-mail. Spremanje u Supabase nije potvrđeno. Nemojte ponovno slati upit.';
+          statusElement.textContent = verification.duplicate === true ? 'TEST: Vaš upit već je zaprimljen. Nije ga potrebno ponovno slati.' : verification.database_saved === true ? 'TEST: Resend je prihvatio e-mail i upit je spremljen u Supabase.' : 'TEST: Resend je prihvatio e-mail. Spremanje u Supabase nije potvrđeno. Nemojte ponovno slati upit.';
         }
         if (submitButton) {
           submitButton.disabled = false;
