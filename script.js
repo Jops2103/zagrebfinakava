@@ -1652,7 +1652,7 @@ function updateChangeCapsuleField(){
         }
         if (statusElement) {
           statusElement.hidden = false;
-          statusElement.textContent = 'TEST: sigurnosna provjera uspješna. Resend je prihvatio e-mail za slanje. Upit nije spremljen u Supabase.';
+          statusElement.textContent = verification.database_saved === true ? 'TEST: Resend je prihvatio e-mail i upit je spremljen u Supabase.' : 'TEST: Resend je prihvatio e-mail. Spremanje u Supabase nije potvrđeno. Nemojte ponovno slati upit.';
         }
         if (submitButton) {
           submitButton.disabled = false;
