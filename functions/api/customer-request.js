@@ -1,10 +1,10 @@
 export async function onRequestPost({request, env}) {
   const reply = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
   const host = new URL(request.url).hostname;
-  if (host !== 'zagrebfinakava.com') return reply({success:false},403);
+  if (host !== 'zagrebfinakava.com') { console.warn('ZFK HOST_MISMATCH'); return reply({success:false},403); }
   if (!env.TURNSTILE_SECRET_KEY || !env.RESEND_API_KEY) return reply({success:false,message:'Service unavailable'},503);
   try {
-    if (request.headers.get('Origin') !== 'https://' + host) return reply({success:false},403);
+    if (request.headers.get('Origin') !== 'https://' + host) { console.warn('ZFK ORIGIN_MISMATCH'); return reply({success:false},403); }
     const raw = await request.text();
     if (raw.length > 24000) return reply({success:false},413);
     const {token, kind, fields, submission_id} = JSON.parse(raw);
@@ -28,7 +28,8 @@ export async function onRequestPost({request, env}) {
       body:JSON.stringify({secret:env.TURNSTILE_SECRET_KEY,response:token})
     });
     const result = await response.json();
-    if (!response.ok || result.success !== true || result.hostname !== host) return reply({success:false},403);
+    if (!response.ok || result.success !== true) { console.warn('ZFK TURNSTILE_FAILED', response.status, JSON.stringify((Array.isArray(result['error-codes']) ? result['error-codes'] : []).filter(v => typeof v === 'string' && /^[a-z-]{1,60}$/.test(v)))); return reply({success:false},403); }
+    if (result.hostname !== host) { console.warn('ZFK TURNSTILE_HOSTNAME_MISMATCH'); return reply({success:false},403); }
     const existing = kind === 'existing';
     const topic = clean['Vrsta upita'] || '';
     const appliance = topic === 'Želim aparat uz mjesečnu kupnju kapsula';
