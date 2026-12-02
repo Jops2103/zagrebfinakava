@@ -28,6 +28,39 @@ export async function onRequestPost({request, env}) {
     });
     const result = await response.json();
     if (!response.ok || result.success !== true || result.hostname !== host) return reply({success:false},403);
+    const existing = kind === 'existing';
+    const topic = clean['Vrsta upita'] || '';
+    const appliance = topic === 'Želim aparat uz mjesečnu kupnju kapsula';
+    const capsuleOrder = topic === 'Želim naručiti kapsule';
+    const general = topic === 'Imam pitanje o ponudi';
+    const current = clean['Postojeći aparat'];
+    const desired = clean['Željeni novi aparat'];
+    const machine = existing ? (desired === 'same' ? current : desired) :
+      appliance ? clean['Odabrani aparat'] : capsuleOrder ? 'Narudžba kapsula' : 'Opći upit';
+    const quantityText = clean['Nova mjesečna količina ili samo promjena vrste kapsula'];
+    const parseCapsules = value => (value || '').split(',').map(v => v.trim())
+      .filter(v => v && !/^Nijedna/i.test(v))
+      .map(v => { const m = v.match(/^(.*?)\s×\s(\d+)$/); return {name:m ? m[1] : v, boxes:m ? Number(m[2]) : 1}; });
+    const selections = existing ? parseCapsules(clean['Izbor kapsula']) :
+      general ? [] : [...parseCapsules(clean['Odabrane kapsule']), ...parseCapsules(clean['Odabrane dodatne kapsule'])];
+    const boxes = selections.reduce((sum,v) => sum + v.boxes,0);
+    const quantity = existing ? (quantityText === 'same' ? null : Number(quantityText)) : general ? 0 : boxes * 100;
+    const minimums = {'Lavazza LB 1300C Soul':200,'Lavazza LB 2600 Magystra':400};
+    const validQty = (min) => Number.isInteger(quantity) && quantity >= min && quantity <= 2000 && quantity % 100 === 0;
+    if ((!existing && !appliance && !capsuleOrder && !general) ||
+        ((existing || appliance) && !Object.hasOwn(minimums,machine)) ||
+        (existing && !Object.hasOwn(minimums,current)) ||
+        (!general && (!selections.length || boxes > 20 || selections.some(v => !v.name || v.name.length > 100 || !Number.isInteger(v.boxes) || v.boxes < 1))) ||
+        (appliance && !validQty(minimums[machine])) ||
+        (capsuleOrder && !validQty(100)) ||
+        (existing && quantity !== null && (!validQty(minimums[machine]) || boxes * 100 !== quantity)) ||
+        (existing && quantity === null && desired !== 'same') ||
+        (!existing && !general && Number((clean['Ukupna količina kapsula'] || '').match(/^\d+/)?.[0]) !== boxes)) {
+      return reply({success:false,message:'Provjerite aparat, odabir i količinu kapsula.'},400);
+    }
+    const dbPayload = {request_type:kind, request_topic:topic, name, email:clean.email, machine, quantity,
+      capsule_selection:[...new Set(selections.map(v=>v.name))],
+      note:'TEST PREVIEW — ' + Object.entries(clean).map(([k,v])=>k+': '+v).join('\n').slice(0,4900)};
     const mail = await fetch('https://api.resend.com/emails', {
       method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + env.RESEND_API_KEY},
       body:JSON.stringify({
@@ -42,6 +75,17 @@ export async function onRequestPost({request, env}) {
     if (!mail.ok || typeof sent.id !== 'string' || !sent.id) {
       return reply({success:false,message:'Resend HTTP ' + mail.status + ': slanje nije potvrđeno.'},502);
     }
-    return reply({success:true,test_mode:true,email_sent:true});
+    let databaseSaved = false;
+    try {
+      if (!env.ZFK_INTERNAL_API_KEY) throw new Error('Missing internal key');
+      const db = await fetch('https://wbupmpqymavxjxatwzsh.supabase.co/functions/v1/zfk-customer-requests-v2', {
+        method:'POST', headers:{'Content-Type':'application/json','x-zfk-internal-key':env.ZFK_INTERNAL_API_KEY},
+        body:JSON.stringify(dbPayload), signal:AbortSignal.timeout(8000)
+      });
+      const result = await db.json();
+      databaseSaved = db.ok && result.success === true && !!result.request_id;
+      if (!databaseSaved) console.warn('Preview database not confirmed',db.status);
+    } catch { console.warn('Preview database unavailable'); }
+    return reply({success:true,test_mode:true,email_sent:true,database_saved:databaseSaved});
   } catch { return reply({success:false},502); }
 }
