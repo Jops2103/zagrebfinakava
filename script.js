@@ -1380,7 +1380,14 @@ function updateChangeCapsuleField(){
   configureNewModel();
   configure();
   updateChangeCapsuleField();
+  form.addEventListener('invalid', event => {
+    if (status) {
+      status.hidden = false;
+      status.textContent = 'Ispunite sva obavezna polja označena zvjezdicom (*).';
+    }
+  }, true);
   form.addEventListener('submit', event => {
+    if (status) status.hidden = false;
     const minimum = minimums[effectiveModel()];
     const sameQuantity = quantity.value === 'same';
     const amount = Number(quantity.value);
@@ -1625,23 +1632,11 @@ function updateChangeCapsuleField(){
 
       let savedInSupabase = false;
       try {
-        const payload = makeSupabasePayload(form, isExisting);
+        const payload = { turnstile_token: '' };
         payload.turnstile_token = form.querySelector('[name="cf-turnstile-response"]')?.value || '';
         if (!payload.turnstile_token) {
           throw new Error('Molimo dovršite Cloudflare sigurnosnu provjeru prije slanja.');
         }
-        if (turnstileTestMode) payload.test_only = true;
-        const isGeneralInquiry = !isExisting &&
-          payload.request_topic === 'Imam pitanje o ponudi';
-        const isCapsuleOrder = !isExisting &&
-          payload.request_topic === 'Želim naručiti kapsule';
-        if (!payload.name || !payload.email ||
-            (!isGeneralInquiry && !payload.machine) ||
-            (!isGeneralInquiry && !payload.capsule_selection.length) ||
-            (isCapsuleOrder && !(Number(payload.quantity) > 0))) {
-          throw new Error('Nedostaju obavezni podaci za spremanje zahtjeva.');
-        }
-
         // Preview only: send only the token to the isolated, non-writing endpoint.
         const verificationResponse = await fetch('/api/preview-turnstile', {
           method: 'POST',
@@ -1662,13 +1657,13 @@ function updateChangeCapsuleField(){
         }
         if (window.turnstile) {
           const widget = form.querySelector('.cf-turnstile');
-          if (widget) window.turnstile.reset(widget);
+          if (widget) { try { window.turnstile.reset(widget); } catch (resetError) { console.warn('Turnstile reset:', resetError); } }
         }
         return;
       } catch (error) {
         if (window.turnstile) {
           const widget = form.querySelector('.cf-turnstile');
-          if (widget) window.turnstile.reset(widget);
+          if (widget) { try { window.turnstile.reset(widget); } catch (resetError) { console.warn('Turnstile reset:', resetError); } }
         }
         if (statusElement) {
           if (savedInSupabase || error.savedInSupabase) {
