@@ -15,7 +15,12 @@ export async function onRequestPost({request, env}) {
       if (typeof fields[key] === 'string') clean[key] = fields[key].trim().slice(0,4000);
     }
     const name = clean[kind === 'new' ? 'Ime i prezime / ime firme' : 'Ime i prezime / naziv firme'];
-    if (!name || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clean.email || '') || (kind === 'new' && (!clean['Broj telefona'] || !clean['Vrsta upita'] || !clean['Namjena ponude'])) || (kind === 'existing' && (!clean['Postojeći aparat'] || !clean['Željeni novi aparat'] || !clean['Nova mjesečna količina ili samo promjena vrste kapsula'] || !clean['Izbor kapsula']))) return reply({success:false,message:'Nedostaju obavezni podaci.'},400);
+    const missing = [];
+    if (!name) missing.push('ime / naziv firme');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email || '')) missing.push('ispravna e-mail adresa');
+    const required = kind === 'new' ? ['Broj telefona','Vrsta upita','Namjena ponude'] : ['Postojeći aparat','Željeni novi aparat','Nova mjesečna količina ili samo promjena vrste kapsula','Izbor kapsula'];
+    for (const key of required) if (!clean[key]) missing.push(key);
+    if (missing.length) return reply({success:false,message:'Nedostaju obavezni podaci: ' + missing.join(', ') + '.'},400);
     if (typeof token !== 'string' || !token || token.length > 2048) return reply({success:false},400);
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method:'POST', headers:{'Content-Type':'application/json'},
