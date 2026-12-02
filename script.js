@@ -1599,11 +1599,15 @@ function updateChangeCapsuleField(){
   }
 
   forms.forEach(form => {
+    let inFlight = false;
+    let lastFingerprint = null;
+    let submissionId = null;
     form.setAttribute('method', 'POST');
     form.setAttribute('action', '/api/preview-turnstile');
     form.addEventListener('submit', async event => {
       if (event.defaultPrevented) return;
       event.preventDefault();
+      if (inFlight) return;
       if (!form.checkValidity()) {
         form.reportValidity();
         return;
@@ -1630,12 +1634,19 @@ function updateChangeCapsuleField(){
         submitButton.setAttribute('aria-busy', 'true');
       }
 
+      inFlight = true;
       let savedInSupabase = false;
       try {
         const payload = { turnstile_token: '' };
         if (form.querySelector('[name="botcheck"]')?.checked) throw new Error('Sigurnosna provjera nije potvrđena.');
         const fields = Object.fromEntries(new FormData(form));
         delete fields['cf-turnstile-response'];
+        delete fields.subject;
+        const fingerprint = JSON.stringify(Object.entries(fields).sort(([a],[b]) => a.localeCompare(b)));
+        if (fingerprint !== lastFingerprint || !submissionId) {
+          submissionId = crypto.randomUUID();
+          lastFingerprint = fingerprint;
+        }
         payload.turnstile_token = form.querySelector('[name="cf-turnstile-response"]')?.value || '';
         if (!payload.turnstile_token) {
           throw new Error('Molimo dovršite Cloudflare sigurnosnu provjeru prije slanja.');
@@ -1644,7 +1655,7 @@ function updateChangeCapsuleField(){
         const verificationResponse = await fetch('/api/preview-turnstile', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: payload.turnstile_token, kind: isExisting ? 'existing' : 'new', fields })
+          body: JSON.stringify({ token: payload.turnstile_token, kind: isExisting ? 'existing' : 'new', fields, submission_id: submissionId })
         });
         const verification = await verificationResponse.json();
         if (!verificationResponse.ok || verification.success !== true || verification.test_mode !== true || verification.email_sent !== true) {
@@ -1683,6 +1694,8 @@ function updateChangeCapsuleField(){
           submitButton.innerHTML = 'Zahtjev spremljen — provjerite e-mail';
           submitButton.setAttribute('aria-label', 'Zahtjev spremljen, ali slanje e-maila nije potvrđeno');
         }
+      } finally {
+        inFlight = false;
       }
     });
   });
