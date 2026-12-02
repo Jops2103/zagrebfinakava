@@ -5,7 +5,6 @@
   <link rel="icon" type="image/png" sizes="512x512" href="/ZFK-favicon.png?v=5">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eeeeec">
-  <meta name="robots" content="index, follow">
   <meta name="description" content="Tražite finu kavu u Zagrebu? Zagreb Fina Kava (ZFK) nudi Lavazza BLUE aparate bez naknade uz minimalnu mjesečnu narudžbu kapsula za urede, apartmane i domove.">
   <title>Zagreb Fina Kava – fina kava za urede i apartmane</title>
   <link rel="canonical" href="https://zagrebfinakava.com/">
@@ -42,8 +41,8 @@
       <p>Želite li povećati ili smanjiti svoju redovitu mjesečnu narudžbu ili promijeniti vrstu aparata za kavu? Promjena stupa na snagu nakon što potvrdimo nove uvjete s vama.</p>
     </div>
     <p id="customer-change-status" class="success-message" role="status" aria-live="polite" hidden></p>
-    <form id="customer-change-form" action="https://api.web3forms.com/submit" method="POST" class="customer-change-form">
-      <input type="hidden" name="access_key" value="2151c9a7-37e9-467d-8846-8c0bbacb9889">
+    <form id="customer-change-form" action="/api/customer-request" method="POST" class="customer-change-form">
+
       <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" class="honeypot" style="display:none">
       <input type="hidden" name="subject" value="ZFK — Zahtjev postojećeg korisnika">
       <input type="hidden" name="from_name" value="Zagreb Fina Kava">
@@ -318,8 +317,8 @@
 
   <section class="section order-section" id="narudzba"><div class="section-heading"><p class="eyebrow">KONTAKT I UPIT</p><h2 id="order-heading">Pošaljite <span>upit</span></h2><p id="order-intro">Ispunite obrazac kako bismo vas mogli kontaktirati i potvrditi detalje ponude.</p></div>
     <p id="success-message" class="success-message" role="status" hidden>Poruka uspješno proslijeđena!</p>
-    <form id="order-form" action="https://api.web3forms.com/submit" method="POST">
-      <input type="hidden" name="access_key" value="2151c9a7-37e9-467d-8846-8c0bbacb9889">
+    <form id="order-form" action="/api/customer-request" method="POST">
+
       <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" class="honeypot" style="display:none">
       <input type="hidden" name="subject" value="ZFK — Novi upit">
       <input type="hidden" name="from_name" value="Zagreb Fina Kava">
@@ -354,7 +353,7 @@
 
 </main>
 <footer id="kontakt"><nav aria-label="Korisne informacije o ponudi" style="display:flex;flex-wrap:wrap;gap:12px;padding:18px 0"><a href="/aparati-za-kavu-za-urede">Aparati za urede</a><a href="/aparati-za-kavu-za-apartmane">Aparati za apartmane</a><a href="/lavazza-blue-kapsule-zagreb">Lavazza BLUE kapsule Zagreb</a><a href="/fina-kava-zagreb">Fina kava Zagreb</a></nav><div class="footer-main"><a class="brand footer-brand" href="#pocetna"><span class="mark">ZFK</span><span class="brand-name">ZAGREB FINA KAVA</span></a><p>Lavazza Blue aparati i kapsule za dom i poslovne prostore.</p><a class="footer-top" href="#pocetna">Povratak na vrh ↑</a></div><p class="copyright">© <span id="year"></span> ZFK — Zagreb Fina Kava</p><p class="footer-domain"><a href="https://zagrebfinakava.com">zagrebfinakava.com</a></p><p class="footer-notice">Web-stranica trenutačno nije službeno povezana s pravnim subjektom. U tijeku su istraživanje tržišta i prikupljanje podataka o interesu potencijalnih klijenata. Početak službenog rada planiran je početkom 2027. godine.</p></footer>
-<script src="script.js?v=20261106-privacy-notice-1"></script>
+<script src="script.js?v=20261202-secure-forms-v2"></script>
  <script src="machine-lightbox.js?v=20261101-1"></script>
  <script src="machine-selection-scroll.js?v=20261101-3"></script>
 </body>
