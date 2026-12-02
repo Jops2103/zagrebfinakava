@@ -7,7 +7,8 @@ export async function onRequestPost({request, env}) {
     if (request.headers.get('Origin') !== 'https://' + host) return reply({success:false},403);
     const raw = await request.text();
     if (raw.length > 24000) return reply({success:false},413);
-    const {token, kind, fields} = JSON.parse(raw);
+    const {token, kind, fields, submission_id} = JSON.parse(raw);
+    if (typeof submission_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(submission_id)) return reply({success:false,message:'Invalid submission ID'},400);
     if (!['new','existing'].includes(kind) || !fields || typeof fields !== 'object' || Array.isArray(fields)) return reply({success:false},400);
     const allowed = ['Ime i prezime / naziv firme','Ime i prezime / ime firme','email','Broj telefona','Namjena ponude','Vrsta upita','Odabrani aparat','Odabrane kapsule','Dodatne kapsule','Odabrane dodatne kapsule','Ukupna količina kapsula','Poruka','Postojeći aparat','Željeni novi aparat','Nova mjesečna količina ili samo promjena vrste kapsula','Izbor kapsula','Broj postojeće narudžbe'];
     const clean = {};
@@ -58,16 +59,16 @@ export async function onRequestPost({request, env}) {
         (!existing && !general && Number((clean['Ukupna količina kapsula'] || '').match(/^\d+/)?.[0]) !== boxes)) {
       return reply({success:false,message:'Provjerite aparat, odabir i količinu kapsula.'},400);
     }
-    const dbPayload = {request_type:kind, request_topic:topic, name, email:clean.email, machine, quantity,
+    const dbPayload = {submission_id, request_type:kind, request_topic:topic, name, email:clean.email, machine, quantity,
       capsule_selection:[...new Set(selections.map(v=>v.name))],
       note:'TEST PREVIEW — ' + Object.entries(clean).map(([k,v])=>k+': '+v).join('\n').slice(0,4900)};
     const mail = await fetch('https://api.resend.com/emails', {
-      method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + env.RESEND_API_KEY},
+      method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + env.RESEND_API_KEY,'Idempotency-Key':'zfk-preview/' + submission_id},
       body:JSON.stringify({
         from:'Zagreb Fina Kava <upiti@send.zagrebfinakava.com>',
         to:['zagrebfinakava@proton.me'],
         reply_to:clean.email,
-        subject:'TEST ZFK — ' + (kind === 'existing' ? 'Postojeći korisnik' : 'Novi upit') + ' — ' + new Date().toISOString(),
+        subject:'TEST ZFK — ' + (kind === 'existing' ? 'Postojeći korisnik' : 'Novi upit') + ' — ' + submission_id,
         text:Object.entries(clean).map(([key,value]) => key + ': ' + value).join('\n\n')
       })
     });
@@ -86,6 +87,6 @@ export async function onRequestPost({request, env}) {
       databaseSaved = db.ok && result.success === true && !!result.request_id;
       if (!databaseSaved) console.warn('Preview database not confirmed',db.status);
     } catch { console.warn('Preview database unavailable'); }
-    return reply({success:true,test_mode:true,email_sent:true,database_saved:databaseSaved});
+    return reply({success:true,test_mode:true,email_sent:true,database_saved:databaseSaved,submission_id});
   } catch { return reply({success:false},502); }
 }
