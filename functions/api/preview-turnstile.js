@@ -78,8 +78,8 @@ export async function onRequestPost({request, env}) {
     let databaseSaved = false;
     try {
       if (!env.ZFK_INTERNAL_API_KEY) throw new Error('Missing internal key');
-      const db = await fetch('https://zfk-simulated-outage.invalid/functions/v1/zfk-customer-requests-v2', {
-        method:'POST', headers:{'Content-Type':'application/json','x-zfk-internal-key':'simulation-only'},
+      const db = await fetch('https://wbupmpqymavxjxatwzsh.supabase.co/functions/v1/zfk-customer-requests-v2', {
+        method:'POST', headers:{'Content-Type':'application/json','x-zfk-internal-key':env.ZFK_INTERNAL_API_KEY},
         body:JSON.stringify(dbPayload), signal:AbortSignal.timeout(8000)
       });
       const result = await db.json();
