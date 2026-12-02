@@ -33,7 +33,10 @@ export async function onRequestPost({request, env}) {
       body:JSON.stringify({...clean, access_key:env.WEB3FORMS_ACCESS_KEY, from_name:'Zagreb Fina Kava', subject:'TEST ZFK — ' + (kind === 'existing' ? 'Postojeći korisnik' : 'Novi upit') + ' — ' + new Date().toISOString()})
     });
     const sent = await mail.json();
-    if (!mail.ok || sent.success !== true) return reply({success:false,message:'Web3Forms nije potvrdio slanje e-maila.'},502);
+    if (!mail.ok || sent.success !== true) {
+      const detail = typeof sent.message === 'string' ? sent.message.slice(0,300).split(env.WEB3FORMS_ACCESS_KEY).join('[redacted]').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[email]') : 'Bez dodatne poruke';
+      return reply({success:false,message:'Web3Forms HTTP ' + mail.status + ': ' + detail},502);
+    }
     return reply({success:true,test_mode:true,email_sent:true});
   } catch { return reply({success:false},502); }
 }
