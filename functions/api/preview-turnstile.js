@@ -77,6 +77,7 @@ export async function onRequestPost({request, env}) {
       return reply({success:false,message:'Resend HTTP ' + mail.status + ': slanje nije potvrđeno.'},502);
     }
     let databaseSaved = false;
+    let duplicate = false;
     try {
       if (!env.ZFK_INTERNAL_API_KEY) throw new Error('Missing internal key');
       const db = await fetch('https://wbupmpqymavxjxatwzsh.supabase.co/functions/v1/zfk-customer-requests-v2', {
@@ -85,8 +86,9 @@ export async function onRequestPost({request, env}) {
       });
       const result = await db.json();
       databaseSaved = db.ok && result.success === true && !!result.request_id;
+      duplicate = databaseSaved && result.duplicate === true;
       if (!databaseSaved) console.warn('Preview database not confirmed',db.status);
     } catch { console.warn('Preview database unavailable'); }
-    return reply({success:true,test_mode:true,email_sent:true,database_saved:databaseSaved,submission_id});
+    return reply({success:true,test_mode:true,email_sent:true,database_saved:databaseSaved,duplicate,submission_id});
   } catch { return reply({success:false},502); }
 }
