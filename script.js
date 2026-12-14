@@ -89,7 +89,7 @@ if (form) {
       if (capsuleWrap) capsuleWrap.classList.add('capsule-selection-invalid');
       if (capsuleInput) capsuleInput.setAttribute('aria-invalid', 'true');
       if (capsuleNote) {
-        capsuleNote.textContent = `Obavezno: odaberite najmanje ${minimum} ${minimum === 1 ? 'kutiju kapsula' : 'kutije kapsula'} za odabrani aparat. Kliknite kapsule u galeriji iznad.`;
+        capsuleNote.textContent = `Obavezno: odaberite najmanje ${minimum} ${minimum === 1 ? 'kutiju kapsula' : boxWordHr(minimum) + ' kapsula'} za odabrani aparat. Kliknite kapsule u galeriji iznad.`;
         capsuleNote.classList.add('capsule-error-note');
       }
       if (status) status.textContent = 'Upit nije poslan. Obavezno odaberite minimalnu količinu kapsula za odabrani aparat.';
@@ -289,8 +289,16 @@ const additionalCapsulesWrap = document.getElementById('additional-capsules-fiel
 const additionalCapsulesDetails = document.getElementById('additional-capsules-details');
 const additionalCapsulesChoices = document.querySelectorAll('input[name="Dodatne kapsule"]');
 const selectedCapsules = new Map();
+const maxOnlineBoxes = 20;
+function boxWordHr(count) {
+  const last = count % 10, lastTwo = count % 100;
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'kutije' : 'kutija';
+}
 
 function updateCapsuleButtonFeedback() {
+  const atLimit = Array.from(selectedCapsules.values()).reduce((n, value) => n + value, 0) >= maxOnlineBoxes;
+  const limitNotice = document.getElementById('online-order-limit');
+  if (limitNotice) limitNotice.hidden = !atLimit;
   const selectedModel = capsuleModelField ? String(capsuleModelField.value || '').trim() : '';
   const existingMode = document.body.dataset.customerChangeMode === 'true';
   const existingQuantity = document.getElementById('change-quantity');
@@ -305,7 +313,7 @@ function updateCapsuleButtonFeedback() {
     const count = selectedCapsules.get(variety) || 0;
     button.classList.toggle('capsule-selected', count > 0);
     button.setAttribute('aria-pressed', count > 0 ? 'true' : 'false');
-    button.setAttribute('aria-label', variety + ': odabrano ' + count + ' kutija.');
+    button.setAttribute('aria-label', variety + ': odabrano ' + count + ' ' + boxWordHr(count) + '.');
     button.classList.add('capsule-select-source');
 
     const selectedDisplay = button.nextElementSibling;
@@ -320,9 +328,9 @@ function updateCapsuleButtonFeedback() {
     const plus = control.querySelector('.capsule-quantity-plus');
     if (countLabel) countLabel.textContent = String(count);
     if (minus) minus.disabled = count === 0;
-    if (plus) plus.disabled = !canChooseCapsules;
+    if (plus) plus.disabled = !canChooseCapsules || atLimit;
     control.hidden = !canChooseCapsules;
-    control.setAttribute('aria-label', variety + ', odabrano ' + count + ' kutija');
+    control.setAttribute('aria-label', variety + ', odabrano ' + count + ' ' + boxWordHr(count));
 
   });
 }
@@ -348,6 +356,7 @@ function changeCapsuleQuantity(variety, delta) {
   }
 
   const selectedBoxes = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
+  if (selectedBoxes >= maxOnlineBoxes) return;
   if (document.body.dataset.customerChangeMode === 'true') {
     const quantityField = document.getElementById('change-quantity');
     const changeStatus = document.getElementById('customer-change-status');
@@ -484,14 +493,7 @@ function updateSelectedCapsuleField() {
   if (!capsuleField) return;
   const selectedBoxes = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
   const minimum = isCapsuleOnlyOrder() ? 0 : capsulePackageLimit();
-  const boxLabel = selectedBoxes === 1
-    ? '1 kutija'
-    : selectedBoxes >= 2 && selectedBoxes <= 4
-      ? `${selectedBoxes} kutije`
-      : selectedBoxes >= 5
-        ? `${selectedBoxes} kutija`
-        : '';
-  capsuleField.value = boxLabel;
+  capsuleField.value = selectedBoxes ? selectedBoxes + ' ' + boxWordHr(selectedBoxes) : '';
 
   // Clear the visible validation state as soon as the required capsule quantity is selected.
   const capsuleSelectionWrap = capsuleField.closest('.capsule-selection-field');
@@ -505,7 +507,7 @@ function updateSelectedCapsuleField() {
 
   if (additionalCapsulesField) {
     const extraBoxes = Math.max(0, selectedBoxes - (isCapsuleOnlyOrder() ? 0 : minimum));
-    const boxWord = extraBoxes === 1 ? 'kutija' : (extraBoxes >= 2 && extraBoxes <= 4 ? 'kutije' : 'kutija');
+    const boxWord = boxWordHr(extraBoxes);
     additionalCapsulesField.value = `${extraBoxes} ${boxWord}`;
   }
 
@@ -551,7 +553,7 @@ function updateSelectedCapsuleField() {
     } else if (minimum > 0) {
       const selectedCount = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
       note.textContent = selectedCount < minimum
-        ? `Za odabrani aparat obavezno odaberite najmanje ${minimum} ${minimum === 1 ? 'kutiju kapsula' : 'kutije kapsula'}. Nakon odabira vratit ćemo vas na upit, gdje možete izabrati želite li odmah naručiti još kutija.`
+        ? `Za odabrani aparat obavezno odaberite najmanje ${minimum} ${minimum === 1 ? 'kutiju kapsula' : boxWordHr(minimum) + ' kapsula'}. Nakon odabira vratit ćemo vas na upit, gdje možete izabrati želite li odmah naručiti još kutija.`
         : 'Minimalna količina je odabrana. Nastavite na upit i odaberite DA ako želite dodati još kutija.';
     } else {
       note.textContent = 'Najprije odaberite aparat ili vrstu upita, a zatim izaberite kapsule.';
@@ -690,6 +692,7 @@ document.querySelectorAll('.capsule-select').forEach(button => {
       button.dataset.capsuleRestingListeners = 'true';
     }
     if (!capsuleField) return;
+    if (Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0) >= maxOnlineBoxes) return;
     const variety = button.dataset.capsule;
     if (document.body.dataset.customerChangeMode === 'true') {
       const quantityField = document.getElementById('change-quantity');
@@ -938,8 +941,24 @@ if (capsuleFromDetail && capsuleField && topicField) {
   };
   function answer(name){const chosen=finder.querySelector(`input[name="${name}"]:checked`);return chosen?chosen.value:'';}
   function people(){const n=Number.parseInt(peopleInput.value,10);return Number.isFinite(n)?Math.min(500,Math.max(1,n)):1;}
-  function estimate(){const count=people();const monthly=count*40;const boxes=Math.floor(monthly/100)+1;monthlyEstimate.textContent=`${monthly} kapsula mjesečno`;boxEstimate.textContent=`${boxes*100} kapsula (${boxes} ${boxes===1?'kutija':'kutija'})`;return {count,monthly,boxes,total:boxes*100};}
-  function showStep(step){activeStep=step;steps.forEach(item=>{item.hidden=Number(item.dataset.finderStep)!==step;});result.hidden=true;statusMessage.textContent='';progressLabel.textContent=`Korak ${step} od ${steps.length}`;progressFill.style.width=`${(step/steps.length)*100}%`;}
+  function packageText(boxes) {
+    return (boxes * 100).toLocaleString('hr-HR') + ' kapsula (' + boxes + ' ' + boxWordHr(boxes) + ')';
+  }
+  function estimate(){
+    const count = people(), monthly = count * 40;
+    const drinks = answer('finder-drinks');
+    // Keep the reserve box on exact multiples except at the form's upper limit.
+    const boxes = monthly === maxOnlineBoxes * 100 ? maxOnlineBoxes : Math.floor(monthly / 100) + 1;
+    const mini = Math.max(boxes, 2), milk = Math.max(boxes, 4);
+    const large = monthly > maxOnlineBoxes * 100;
+    monthlyEstimate.textContent = monthly.toLocaleString('hr-HR') + ' kapsula mjesečno';
+    if (large) boxEstimate.textContent = 'Ponuda po dogovoru';
+    else if (drinks === 'black') boxEstimate.textContent = packageText(mini);
+    else if (drinks === 'milk' || mini === milk) boxEstimate.textContent = packageText(milk);
+    else boxEstimate.textContent = 'Soul ' + mini * 100 + ' · Magystra ' + milk * 100 + ' kapsula';
+    return {count, monthly, mini, milk, large};
+  }
+  function showStep(step){activeStep=step;if(step===3)estimate();steps.forEach(item=>{item.hidden=Number(item.dataset.finderStep)!==step;});result.hidden=true;statusMessage.textContent='';progressLabel.textContent=`Korak ${step} od ${steps.length}`;progressFill.style.width=`${(step/steps.length)*100}%`;}
   function setModelButton(button,model,quantity){button.dataset.model=model.modelValue;button.dataset.quantity=quantity;button.setAttribute('aria-label',`Odaberi aparat ${model.name}`);}
   function showRecommendation(){
     const use=answer('finder-use'),drinks=answer('finder-drinks');
@@ -948,18 +967,31 @@ if (capsuleFromDetail && capsuleField && topicField) {
     let key='',showBoth=false,tag='',copy='';
     if(drinks==='black'){key='mini';tag='Preporuka prema vašim željama';copy=`Budući da želite samo espresso i crnu kavu, preporučujemo LB 1300C Soul ${useLabels[use]}. Veća potrošnja kapsula ne isključuje ovaj model ako ne trebate mliječne napitke.`;}
     else if(drinks==='milk'){key='milk';tag='Preporuka prema vašim željama';copy=`Budući da želite i mliječne napitke, preporučujemo Lavazza LB 2600 Magystra ${useLabels[use]}.`;}
-    else if(e.count>3||e.monthly>=400){key='milk';showBoth=true;tag='Naš savjet: Lavazza LB 2600 Magystra';copy=`Uz ${e.count} osoba procijenjena je potrošnja ${e.monthly} kapsula mjesečno. Za više od 3 osobe praktičniji može biti Lavazza LB 2600 Magystra zbog većeg spremnika za vodu i kapaciteta za iskorištene kapsule. Od 400 kapsula mjesečno naviše posebno preporučujemo ovaj model. Ipak, konačan izbor je vaš.`;}
-    else {showBoth=true;tag='Usporedite oba modela';copy=`Uz ${e.count} osoba procijenjena je potrošnja ${e.monthly} kapsula mjesečno. Budući da još niste odlučili koje napitke želite, usporedite oba aparata i odaberite onaj koji vam više odgovara.`;}
+    else if(e.count>3||e.monthly>=400){key='milk';showBoth=true;tag='Naš savjet: Lavazza LB 2600 Magystra';copy=`Za više od 3 osobe praktičniji može biti Lavazza LB 2600 Magystra zbog većeg spremnika za vodu i kapaciteta za iskorištene kapsule. Od 400 kapsula mjesečno naviše posebno preporučujemo ovaj model. Ipak, konačan izbor je vaš.`;}
+    else {showBoth=true;tag='Usporedite oba modela';copy=`Budući da još niste odlučili koje napitke želite, usporedite oba aparata i odaberite onaj koji vam više odgovara.`;}
     const model=key?models[key]:null;
     resultTag.textContent=tag;resultTitle.textContent=showBoth?'Koji aparat vam više odgovara?':`Lavazza ${model.name}`;resultCopy.textContent=copy;
-    const modelMinimum = key === 'mini' ? 200 : key === 'milk' ? 400 : 0;
-    const recommendedTotal = Math.max(e.total, modelMinimum);
-    const recommendedBoxes = recommendedTotal / 100;
+    const facts = ['Procijenjena potrošnja ' + e.monthly.toLocaleString('hr-HR') + ' kapsula mjesečno'];
+    if (e.large) facts.push('Količina po dogovoru');
+    else if (showBoth) facts.push('Soul · ' + packageText(e.mini), 'Magystra · ' + packageText(e.milk));
+    else facts.push('Preporučena količina ' + packageText(e[key]));
+    facts.push('Broj osoba ' + e.count);
+    if (!showBoth) facts.push(...model.facts);
     resultFacts.replaceChildren();
-    [`Procijenjena potrošnja: ${e.monthly} kapsula mjesečno`,`Preporučena ugovorena količina: ${recommendedTotal} kapsula (${recommendedBoxes} kutije)`,`Broj osoba: ${e.count}`].concat(model?model.facts:[]).forEach(fact=>{const li=document.createElement('li');li.textContent=fact;resultFacts.append(li);});
-    resultModels.hidden=!showBoth;resultButton.hidden=showBoth;
-    if(model)setModelButton(resultButton,model,`${recommendedTotal} kapsula mjesečno (preporuka vodiča)`);
-    resultModels.querySelectorAll('.finder-model-button').forEach(button=>{const m=button.dataset.model.includes('2600')?models.milk:models.mini;const total=Math.max(e.total,m===models.milk?400:200);setModelButton(button,m,`${total} kapsula mjesečno (preporuka vodiča)`);});
+    facts.forEach(fact => {
+      const li = document.createElement('li');
+      li.textContent = fact;
+      resultFacts.append(li);
+    });
+    document.getElementById('finder-large-order').hidden = !e.large;
+    resultModels.hidden = !showBoth || e.large;
+    resultButton.hidden = showBoth || e.large;
+    const quantity = boxes => (boxes * 100) + ' kapsula mjesečno (preporuka vodiča)';
+    if (!e.large && !showBoth) setModelButton(resultButton, model, quantity(e[key]));
+    if (!e.large && showBoth) resultModels.querySelectorAll('.finder-model-button').forEach(button => {
+      const id = button.dataset.model.includes('2600') ? 'milk' : 'mini';
+      setModelButton(button, models[id], quantity(e[id]));
+    });
     steps.forEach(item=>{item.hidden=true;});result.hidden=false;statusMessage.textContent='';progressLabel.textContent='Preporuka je spremna';progressFill.style.width='100%';resultTitle.focus({preventScroll:true});
   }
   finder.querySelectorAll('[data-finder-next]').forEach(button=>button.addEventListener('click',()=>{const current=steps.find(item=>Number(item.dataset.finderStep)===activeStep);if(!current||!current.querySelector('input[type="radio"]:checked')){statusMessage.textContent='Odaberite jednu opciju za nastavak.';return;}showStep(Number(button.dataset.finderNext));}));
@@ -968,6 +1000,7 @@ if (capsuleFromDetail && capsuleField && topicField) {
   document.getElementById('finder-people-minus')?.addEventListener('click',()=>{peopleInput.value=String(Math.max(1,people()-1));estimate();});
   document.getElementById('finder-people-plus')?.addEventListener('click',()=>{peopleInput.value=String(Math.min(500,people()+1));estimate();});
   peopleInput?.addEventListener('input',estimate);
+  peopleInput?.addEventListener('change',()=>{peopleInput.value=String(people());estimate();});
   document.getElementById('finder-restart')?.addEventListener('click',()=>{finder.querySelectorAll('input[type="radio"]').forEach(input=>{input.checked=false;});peopleInput.value='1';estimate();resultModels.hidden=true;resultButton.hidden=false;showStep(1);});
   estimate();showStep(1);
 })();
