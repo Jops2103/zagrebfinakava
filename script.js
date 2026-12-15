@@ -548,7 +548,11 @@ function updateSelectedCapsuleField() {
 
   const note = document.getElementById('capsule-selection-note');
   if (note) {
-    if (isCapsuleOnlyOrder()) {
+    if (selectedBoxes >= maxOnlineBoxes) {
+      note.textContent = 'Odabrali ste svih 20 kutija. Za veću količinu javite se e-mailom.';
+    } else if (minimum >= maxOnlineBoxes) {
+      note.textContent = 'Preporuka vodiča je 20 kutija. To je najveća količina u obrascu.';
+    } else if (isCapsuleOnlyOrder()) {
       note.textContent = 'Svaki klik na „Odaberi ove kapsule” dodaje jednu kutiju.';
     } else if (minimum > 0) {
       const selectedCount = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
@@ -575,7 +579,7 @@ function updateSelectedCapsuleField() {
   }
 
   if (additionalCapsulesWrap) {
-    additionalCapsulesWrap.hidden = offerQuestionOnly || isCapsuleOnlyOrder() || !minimum;
+    additionalCapsulesWrap.hidden = offerQuestionOnly || isCapsuleOnlyOrder() || !minimum || minimum >= maxOnlineBoxes;
   }
   if (additionalCapsulesDetails) {
     additionalCapsulesDetails.hidden = offerQuestionOnly || !wantsAdditionalCapsules() || isCapsuleOnlyOrder();
@@ -955,7 +959,7 @@ if (capsuleFromDetail && capsuleField && topicField) {
     if (large) boxEstimate.textContent = 'Ponuda po dogovoru';
     else if (drinks === 'black') boxEstimate.textContent = packageText(mini);
     else if (drinks === 'milk' || mini === milk) boxEstimate.textContent = packageText(milk);
-    else boxEstimate.textContent = 'Soul ' + mini * 100 + ' · Magystra ' + milk * 100 + ' kapsula';
+    else boxEstimate.textContent = 'Soul ' + packageText(mini) + ' · Magystra ' + packageText(milk);
     return {count, monthly, mini, milk, large};
   }
   function showStep(step){activeStep=step;if(step===3)estimate();steps.forEach(item=>{item.hidden=Number(item.dataset.finderStep)!==step;});result.hidden=true;statusMessage.textContent='';progressLabel.textContent=`Korak ${step} od ${steps.length}`;progressFill.style.width=`${(step/steps.length)*100}%`;}
