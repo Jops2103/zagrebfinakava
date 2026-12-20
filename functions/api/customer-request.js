@@ -52,6 +52,14 @@ export async function onRequestPost({request, env, waitUntil}) {
       general ? [] : [...parseCapsules(clean['Odabrane kapsule']), ...parseCapsules(clean['Odabrane dodatne kapsule'])];
     const boxes = selections.reduce((sum,v) => sum + v.boxes,0);
     const quantity = existing ? (quantityText === 'same' ? null : Number(quantityText)) : general ? 0 : boxes * 100;
+    const varieties = new Set([
+      'Lavazza Blue Milano Espresso 100 kom',
+      'Lavazza Blue Napoli Espresso 100 kom',
+      'Lavazza Blue Roma Espresso 100 kom',
+      'Lavazza Blue Venezia Espresso 100 kom',
+      'Lavazza Blue Venezia Lungo 100 kom',
+      'Lavazza Blue Espresso Decaffeinato kapsule (bez kofeina) 100% Arabica 100 kom'
+    ]);
     const minimums = {'Lavazza LB 1300C Soul':200,'Lavazza LB 2600 Magystra':400};
     const validQty = (min) => Number.isInteger(quantity) && quantity >= min && quantity <= 2000 && quantity % 100 === 0;
     if ((!existing && !appliance && !capsuleOrder && !general) ||
@@ -59,12 +67,13 @@ export async function onRequestPost({request, env, waitUntil}) {
         (existing && !Object.hasOwn(minimums,current)) ||
         (!general && (!selections.length || boxes > 20 || selections.some(v => !v.name || v.name.length > 100 || !Number.isInteger(v.boxes) || v.boxes < 1))) ||
         (appliance && !validQty(minimums[machine])) ||
-        (capsuleOrder && !validQty(100)) ||
+        (capsuleOrder && (!validQty(200) || clean['Odabrani aparat'] || clean['Odabrane dodatne kapsule'] || selections.some(v => !varieties.has(v.name)))) ||
         (existing && quantity !== null && (!validQty(minimums[machine]) || boxes * 100 !== quantity)) ||
         (existing && quantity === null && desired !== 'same') ||
         (!existing && !general && Number((clean['Ukupna količina kapsula'] || '').match(/^\d+/)?.[0]) !== boxes)) {
       return reply({success:false,message:'Provjerite aparat, odabir i količinu kapsula.'},400);
     }
+    if (capsuleOrder) clean['Vrsta upita'] = 'Želim samo kapsule (jednokratno, bez mjesečne obveze)';
     const dbPayload = {submission_id, request_type:kind, request_topic:topic, name, email:clean.email, machine, quantity,
       capsule_selection:[...new Set(selections.map(v=>v.name))],
       note:'' + Object.entries(clean).map(([k,v])=>k+': '+v).join('\n').slice(0,4900)};
