@@ -84,6 +84,14 @@ if (form) {
     const selectedCount = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
     const minimum = capsulePackageLimit();
     const applianceOrder = selectedTopic && selectedTopic.value === 'Želim aparat uz mjesečnu kupnju kapsula';
+    if (isCapsuleOnlyOrder() && (selectedCount < minimum || selectedCount > maxOnlineBoxes ||
+        document.body.dataset.customerChangeMode === 'true')) {
+      event.preventDefault();
+      status.hidden = false;
+      status.textContent = 'Za kupnju samo kapsula odaberite ukupno 2 do 20 kutija.';
+      document.getElementById('order-choose-capsules').focus();
+      return;
+    }
     if (applianceOrder && selectedModel && selectedModel.value && minimum > 0 && selectedCount < minimum) {
       event.preventDefault();
       if (capsuleWrap) capsuleWrap.classList.add('capsule-selection-invalid');
@@ -200,7 +208,15 @@ function updateCapsuleButtonFeedback() {
   const canChooseCapsules = existingMode
     ? !!(existingQuantity && (existingQuantity.value === 'same' || Number(existingQuantity.value) >= 100) &&
          existingModel && existingModel.value)
-    : !!selectedModel && selectedModel !== 'Odaberite aparat';
+    : isCapsuleOnlyOrder() || (!!selectedModel && selectedModel !== 'Odaberite aparat');
+  const cart = document.getElementById('capsule-cart');
+  cart.hidden = existingMode || !isCapsuleOnlyOrder();
+  if (!cart.hidden) {
+    const total = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
+    document.getElementById('capsule-cart-total').textContent =
+      'Odabrano ' + total + ' od 20 kutija (' + total * 100 + ' kapsula).' +
+      (total === 0 ? ' Odaberite najmanje 2 kutije.' : total === 1 ? ' Dodajte još jednu kutiju.' : '');
+  }
 
   document.querySelectorAll('#kapsule .blue-capsule-gallery .capsule-select').forEach(button => {
     const variety = button.dataset.capsule;
@@ -346,6 +362,7 @@ function restoreCapsuleSelections() {
 let finderPackageLimit = 0;
 
 function capsulePackageLimit() {
+  if (isCapsuleOnlyOrder()) return 2;
   if (finderPackageLimit > 0) return finderPackageLimit;
   // Read both the selected value and visible option label, and normalize spaces
   // and punctuation so “LB 2600 Magystra” and “LB2600” resolve identically.
@@ -386,7 +403,8 @@ function resizeCapsuleVarietiesField() {
 function updateSelectedCapsuleField() {
   if (!capsuleField) return;
   const selectedBoxes = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
-  const minimum = isCapsuleOnlyOrder() ? 0 : capsulePackageLimit();
+  const minimum = capsulePackageLimit();
+  syncOrderConditionalRequirements();
   capsuleField.value = selectedBoxes ? selectedBoxes + ' ' + boxWordHr(selectedBoxes) : '';
 
   // Clear the visible validation state as soon as the required capsule quantity is selected.
@@ -447,7 +465,8 @@ function updateSelectedCapsuleField() {
     } else if (minimum >= maxOnlineBoxes) {
       note.textContent = 'Preporuka vodiča je 20 kutija. To je najveća količina u obrascu.';
     } else if (isCapsuleOnlyOrder()) {
-      note.textContent = 'Svaki klik na „Odaberi ove kapsule” dodaje jednu kutiju.';
+      note.textContent = selectedBoxes === 1 ? 'Dodajte još jednu kutiju za minimalnu narudžbu.' :
+        'Jednokratna kupnja od 2 do 20 kutija ukupno. Možete kombinirati svih šest vrsta bez mjesečne obveze.';
     } else if (minimum > 0) {
       const selectedCount = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
       note.textContent = selectedCount < minimum
@@ -482,7 +501,8 @@ function updateSelectedCapsuleField() {
   // These details are not sent with a general question, because that request needs only the message.
   [capsuleModelField, capsuleVarietiesField, capsuleField, additionalCapsulesField, additionalCapsuleVarietiesField, ...additionalCapsulesChoices]
     .filter(Boolean)
-    .forEach(field => { field.disabled = offerQuestionOnly; });
+    .forEach(field => { field.disabled = offerQuestionOnly ||
+      (isCapsuleOnlyOrder() && field !== capsuleVarietiesField && field !== capsuleField); });
 
   const extraDoneButton = document.getElementById('extra-capsules-done');
   if (extraDoneButton) {
@@ -624,9 +644,7 @@ document.querySelectorAll('.capsule-select').forEach(button => {
       return;
     }
     const selectedBoxes = Array.from(selectedCapsules.values()).reduce((sum, qty) => sum + qty, 0);
-    // New customers must select an appliance before choosing capsules. A capsule-only
-    // topic must never bypass the appliance requirement; existing customers use the
-    // dedicated customer-change flow handled above.
+    if (selectedBoxes >= maxOnlineBoxes) return;
     const selectedModelValue = capsuleModelField ? String(capsuleModelField.value || '').trim() : '';
     if (selectedModelValue && selectedModelValue !== 'Odaberite aparat' && topicField) {
       topicField.value = 'Želim aparat uz mjesečnu kupnju kapsula';
@@ -715,6 +733,7 @@ function updateContractEmailField() {
 if (topicField) {
   updateContractEmailField();
   topicField.addEventListener('change', () => {
+    leaveChangeMode();
     finderPackageLimit = 0;
     updateContractEmailField();
     if ((isCapsuleOnlyOrder() || isOfferQuestion()) && capsuleModelField) {
@@ -753,22 +772,34 @@ if (capsuleFromDetail) {
 }
 updateSelectedCapsuleField();
 
-// A capsule detail-page action must also respect the appliance-first rule.
-// Do not add a capsule automatically: return visitors to appliance selection first.
-if (capsuleFromDetail && capsuleField && topicField) {
+function leaveChangeMode() {
+  if (document.body.dataset.customerChangeMode !== 'true') return;
+  delete document.body.dataset.customerChangeMode;
+  document.getElementById('promjena-kolicine').hidden = true;
   selectedCapsules.clear();
   saveCapsuleSelections();
+  updateChangeCapsuleField();
   updateSelectedCapsuleField();
-  if (status) status.textContent = 'Kapsule se naručuju uz odabrani aparat. Najprije odaberite aparat; postojeći korisnici mogu kapsule naručiti zasebno.';
-  const modelSection = document.getElementById('ponuda');
-  if (modelSection) window.setTimeout(() => modelSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
-  capsuleDetailParams.delete('odaberiKapsulu');
-  const remainingQuery = capsuleDetailParams.toString();
-  const cleanUrl = window.location.pathname + (remainingQuery ? '?' + remainingQuery : '') + window.location.hash;
-  window.history.replaceState({}, document.title, cleanUrl);
 }
 
-
+function selectCapsulesOnly() {
+  leaveChangeMode();
+  if (!isCapsuleOnlyOrder()) {
+    topicField.value = 'Želim naručiti kapsule';
+    topicField.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+}
+document.querySelectorAll('[data-only-capsules]').forEach(link =>
+  link.addEventListener('click', selectCapsulesOnly));
+document.getElementById('order-choose-capsules').addEventListener('click', leaveChangeMode);
+if (capsuleFromDetail || capsuleDetailParams.get('samoKapsule') === '1') {
+  selectCapsulesOnly();
+  capsuleDetailParams.delete('odaberiKapsulu');
+  capsuleDetailParams.delete('samoKapsule');
+  const query = capsuleDetailParams.toString();
+  history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + '#narudzba');
+  requestAnimationFrame(() => document.getElementById('narudzba').scrollIntoView());
+}
 
 // First screen: new visitors browse normally; existing customers open the dedicated monthly-quantity form.
 (function setupCustomerGateway(){
@@ -784,9 +815,9 @@ if (capsuleFromDetail && capsuleField && topicField) {
     // flow cannot silently fill the requested quantity and bounce the visitor away.
     selectedCapsules.clear();
     saveCapsuleSelections();
-    updateCapsuleButtonFeedback();
-    updateChangeCapsuleField();
     document.body.dataset.customerChangeMode = 'true';
+    updateSelectedCapsuleField();
+    updateChangeCapsuleField();
     if (changeSection) {
       changeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       window.setTimeout(() => {
@@ -799,6 +830,11 @@ if (capsuleFromDetail && capsuleField && topicField) {
   if (chooseCapsules) chooseCapsules.addEventListener('click', () => {
     const quantity = document.getElementById('change-quantity');
     const status = document.getElementById('customer-change-status');
+    if (document.body.dataset.customerChangeMode !== 'true') {
+      selectedCapsules.clear();
+      saveCapsuleSelections();
+      updateSelectedCapsuleField();
+    }
     // Keep capsule choices when the customer returns to the gallery.
     // Clearing here made it impossible to add or adjust varieties over multiple visits.
     document.body.dataset.customerChangeMode = 'true';
@@ -1187,7 +1223,7 @@ function updateChangeCapsuleField(){
 
 (function handleCustomerRouteMode(){
   document.querySelectorAll('[data-customer-route="new"]').forEach(link => link.addEventListener('click', () => {
-    delete document.body.dataset.customerChangeMode;
+    leaveChangeMode();
     const section = document.getElementById('promjena-kolicine');
     if (section) section.hidden = true;
   }));
@@ -1221,6 +1257,11 @@ function updateChangeCapsuleField(){
       .map(([, label]) => label);
 
     const applianceOrder = !!(topic && topic.value === 'Želim aparat uz mjesečnu kupnju kapsula');
+    if (isCapsuleOnlyOrder()) {
+      const total = Array.from(selectedCapsules.values()).reduce((sum, n) => sum + n, 0);
+      if (total < 2 || total > maxOnlineBoxes || document.body.dataset.customerChangeMode === 'true')
+        missing.push('odabrati 2 do 20 kutija kapsula');
+    }
     if (applianceOrder) {
       // Read the model directly from the visible form; the separate capsule
       // guide's model selector may not have been used.

@@ -266,7 +266,7 @@
     <div class="capsule-heading">
       <p class="eyebrow" style="color:#003da5;font-weight:700">LAVAZZA BLUE</p>
       <h2>IZBOR <span>KAPSULA</span></h2>
-      <p class="capsule-order-rule">Novi korisnici naručuju kapsule uz aparat. Postojeći korisnici mogu naručiti i samo kapsule.</p>
+      <p class="capsule-order-rule"><strong>Kapsule možete kupiti i bez aparata, bez mjesečne obveze.</strong> Kombinirajte svih šest vrsta u jednoj narudžbi. Odaberite ukupno 2 do 20 kutija po 100 kapsula. <a href="#narudzba" data-only-capsules style="color:#003da5;text-decoration:underline">Želim samo kapsule</a></p>
       <p><a href="/lavazza-blue-kapsule-zagreb" style="color:#003da5;text-decoration:underline">Usporedite okuse svih šest vrsta kapsula</a></p>
     </div>
     <div class="blue-capsule-gallery" aria-label="Izbor kapsula Lavazza BLUE">
@@ -323,6 +323,10 @@
       <div class="capsule-selected-count" aria-live="polite">Odabrano</div>
       <div class="capsule-quantity-control" aria-label="Lavazza Blue Espresso Decaffeinato kapsule (bez kofeina) 100% Arabica 100 kom, odabrano 0 kutija"><button type="button" class="capsule-quantity-minus" aria-label="Smanji količinu" disabled>−</button><span class="capsule-quantity-count" aria-live="polite">0</span><button type="button" class="capsule-quantity-plus" aria-label="Povećaj količinu">+</button></div>
     </div>
+    <div id="capsule-cart" hidden style="grid-column:1/-1;text-align:center;padding:12px">
+      <p role="status" id="capsule-cart-total"></p>
+      <a class="btn primary" href="#narudzba">Natrag na upit ↓</a>
+    </div>
     <p id="online-order-limit" role="status" style="grid-column:1/-1;color:#003da5" hidden>U obrascu možete odabrati najviše 20 kutija. Za veće količine javite se na <a href="mailto:zagrebfinakava@proton.me">zagrebfinakava@proton.me</a>.</p>
     <div class="capsule-section-notes">
       <p class="capsule-section-note">Za mliječne i čokoladne napitke na Magystri posebno se naručuju i plaćaju mlijeko i čokolada u prahu.</p>
@@ -330,7 +334,7 @@
     </div>
   </section>
 
-  <section class="section order-section" id="narudzba"><div class="section-heading"><p class="eyebrow">KONTAKT I UPIT</p><h2 id="order-heading">Pošaljite <span>upit</span></h2><p id="order-intro">Ispunite obrazac kako bismo vas mogli kontaktirati i potvrditi detalje ponude.</p></div>
+  <section class="section order-section" id="narudzba"><div class="section-heading"><p class="eyebrow">KONTAKT I UPIT</p><h2 id="order-heading">Pošaljite <span>upit</span></h2><p id="order-intro">Za jednokratnu kupnju bez aparata u polju „Vrsta upita” odaberite „Želim samo kapsule”.</p></div>
     <p id="success-message" class="success-message" role="status" hidden>Poruka uspješno proslijeđena!</p>
     <form id="order-form" action="/api/customer-request" method="POST">
 
@@ -345,9 +349,9 @@
         <span id="email-required-note" class="form-note">Obavezno polje — bez valjane e-mail adrese upit se ne može poslati.</span>
       </div>
       <div class="field"><label for="customer-type">Ponuda za *</label><select id="customer-type" name="Namjena ponude" required><option value="">Odaberite</option><option>Dom / kućanstvo</option><option>Tvrtka / ured</option><option>Apartman</option><option>Drugi poslovni prostor</option></select></div>
-      <div class="field"><label for="topic">Vrsta upita *</label><select id="topic" name="Vrsta upita" required><option value="">Odaberite</option><option>Želim aparat uz mjesečnu kupnju kapsula</option><option>Imam pitanje o ponudi</option></select></div>
+      <div class="field"><label for="topic">Vrsta upita *</label><select id="topic" name="Vrsta upita" required><option value="">Odaberite</option><option>Želim aparat uz mjesečnu kupnju kapsula</option><option value="Želim naručiti kapsule">Želim samo kapsule</option><option>Imam pitanje o ponudi</option></select></div>
       <div class="field full"><label for="model">Odabrani aparat *</label><select id="model" name="Odabrani aparat" required><option value="">Odaberite aparat</option><option>Lavazza LB 1300C Soul</option><option>Lavazza LB 2600 Magystra</option></select></div>
-      <div class="field full"><label for="capsule-varieties"><strong>Odabrane kapsule *</strong></label><textarea id="capsule-varieties" name="Odabrane kapsule" rows="2" readonly aria-describedby="capsule-varieties-note">Nijedna vrsta još nije odabrana</textarea><a class="btn primary" id="order-choose-capsules" href="#kapsule">Odaberi kapsule ↓</a><span id="capsule-varieties-note" class="form-note">Obavezno za odabrani aparat — odaberite željene kapsule u galeriji. Bez odabira minimalne količine upit se ne može poslati.</span></div>
+      <div class="field full"><label for="capsule-varieties"><strong>Odabrane kapsule *</strong></label><textarea id="capsule-varieties" name="Odabrane kapsule" rows="2" readonly aria-describedby="capsule-varieties-note">Nijedna vrsta još nije odabrana</textarea><a class="btn primary" id="order-choose-capsules" href="#kapsule">Odaberi kapsule ↑</a><span id="capsule-varieties-note" class="form-note">Količinu svake vrste odaberite tipkama + i −. Jedna kutija sadrži 100 kapsula.</span></div>
       <div class="field full" id="additional-capsules-field" hidden><fieldset class="capsule-choice-fieldset"><legend><strong>Dodatne kapsule</strong></legend><label><input type="radio" name="Dodatne kapsule" value="Da"> DA</label><label><input type="radio" name="Dodatne kapsule" value="Ne" checked> NE</label></fieldset><div id="additional-capsules-details" hidden><label for="additional-capsule-varieties"><strong>Odabrane dodatne kutije kapsula</strong></label><textarea id="additional-capsule-varieties" name="Odabrane dodatne kapsule" rows="2" readonly>Nijedna dodatna vrsta još nije odabrana</textarea><span id="additional-capsules-note" class="form-note">Ako odaberete DA, kliknite željene vrste kapsula u galeriji iznad; svaki odabir dodaje jednu kutiju.</span></div></div>
       <div class="field full capsule-selection-field"><label for="capsules"><strong>Ukupna količina kapsula</strong></label><input id="capsules" name="Ukupna količina kapsula" value="" placeholder="" readonly aria-describedby="capsule-selection-note"><span id="capsule-selection-note" class="form-note">Odaberite točno minimalnu količinu kapsula za odabrani aparat u galeriji iznad.</span></div>
       
@@ -370,13 +374,13 @@
     <h2 id="faq-title">Česta pitanja</h2>
     <details><summary>Što znači aparat za kavu bez naknade?</summary><p>Za korištenje aparata nema zasebne naknade. Mjesečno kupujete najmanje 2 kutije za Soul ili 4 za Magystru. Svaka kutija sadrži 100 kapsula.</p></details>
     <details><summary>Mogu li kombinirati različite okuse?</summary><p>Da. Za Soul možete, primjerice, odabrati jednu kutiju Roma Espresso i jednu kutiju Venezia Lungo. <a href="/lavazza-blue-kapsule-zagreb">Usporedite svih šest okusa</a>.</p></details>
-    <details><summary>Kako mogu naručiti samo kapsule?</summary><p>Ako već koristite naš aparat, na vrhu stranice odaberite „Postojeći korisnik”. Za prvu narudžbu odaberite aparat i kapsule zajedno.</p></details>
+    <details><summary>Kako mogu naručiti samo kapsule?</summary><p>U <a href="#narudzba" data-only-capsules>obrascu za upit</a> odaberite „Želim samo kapsule”, a zatim „Odaberi kapsule”. Tipkama + i − složite 2 do 20 kutija po želji. Kupnja je jednokratna, bez mjesečne obveze.</p></details>
     <details><summary>Kako provjeriti dostavu i održavanje u Zagrebu i okolici?</summary><p>U <a href="#narudzba">upitu</a> odaberite „Imam pitanje o ponudi” i navedite kvart ili mjesto. Prije dogovora provjerit ćemo dostupnost aparata te uvjete dostave i održavanja za vašu lokaciju.</p></details>
     <details><summary>Što ako trebam više od 20 kutija mjesečno?</summary><p>Pišite nam na <a href="mailto:zagrebfinakava@proton.me">zagrebfinakava@proton.me</a>. Navedite željeni model, broj kutija i mjesto korištenja.</p></details>
   </section>
 </main>
 <footer id="kontakt"><nav aria-label="Korisne informacije o ponudi" style="display:flex;flex-wrap:wrap;gap:12px;padding:18px 0"><a href="#pitanja">Česta pitanja</a><a href="/aparati-za-kavu-za-urede">Aparati za urede</a><a href="/aparati-za-kavu-za-apartmane">Aparati za apartmane</a><a href="/lavazza-blue-kapsule-zagreb">Lavazza BLUE kapsule Zagreb</a><a href="/fina-kava-zagreb">Fina kava u Zagrebu</a></nav><div class="footer-main"><a class="brand footer-brand" href="#pocetna"><span class="mark">ZFK</span><span class="brand-name">ZAGREB FINA KAVA</span></a><p>Lavazza Blue aparati i kapsule za dom i poslovne prostore.</p><a class="footer-top" href="#pocetna">Povratak na vrh ↑</a></div><p class="copyright">© <span id="year"></span> ZFK — Zagreb Fina Kava</p><p class="footer-domain"><a href="https://zagrebfinakava.com">zagrebfinakava.com</a></p></footer>
-<script src="script.min.js?v=20261220a"></script>
+<script src="script.min.js?v=20261220b"></script>
  <script src="machine-lightbox.js?v=20261101-1"></script>
  <script src="machine-selection-scroll.js?v=20261101-3"></script>
 </body>
