@@ -1428,7 +1428,7 @@ function updateChangeCapsuleField(){
       if (!event.isTrusted || started || !event.target.matches('input:not([type=hidden]),textarea,select')) return;
       started = true;
       fetch('/api/form-start?kind=' + kind, {
-        method:'POST',credentials:'omit',keepalive:true,referrerPolicy:'no-referrer'
+        method:'POST',credentials:'omit',keepalive:true,referrerPolicy:'same-origin'
       }).catch(() => {});
     });
   }
