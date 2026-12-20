@@ -1,4 +1,5 @@
-export async function onRequestPost({request, env}) {
+import { countForm } from '../_lib/count.js';
+export async function onRequestPost({request, env, waitUntil}) {
   const reply = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
   const host = new URL(request.url).hostname;
   if (host !== 'zagrebfinakava.com') { console.warn('ZFK HOST_MISMATCH'); return reply({success:false},403); }
@@ -99,6 +100,7 @@ export async function onRequestPost({request, env}) {
       duplicate = databaseSaved && result.duplicate === true;
       if (!databaseSaved) console.warn('Database not confirmed',db.status);
     } catch { console.warn('Database unavailable'); }
+    if (!duplicate && waitUntil) waitUntil(countForm(env,kind,"completed"));
     return reply({success:true,email_sent:true,database_saved:databaseSaved,duplicate,submission_id});
   } catch { console.warn('ZFK INTERNAL_ERROR', stage); return reply({success:false,message:'Slanje upita nije potvrđeno. Pokušajte ponovno.'},502); }
 }

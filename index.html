@@ -39,11 +39,9 @@
     }
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <link rel="stylesheet" href="styles.css?v=20261107-footer-domain-1">
+  
+  <link rel="stylesheet" href="/styles.min.css?v=20261220a">
+<link rel="preload" href="/assets/dm-sans-hr.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <header class="header">
@@ -74,6 +72,7 @@
       <div class="field full"><label for="change-message">Poruka</label><textarea id="change-message" name="Poruka" rows="3" placeholder="Primjerice, od kojeg mjeseca želite promjenu? Trebate li i koliko mlijeka i čokolade u prahu te dodataka poput čaša, žličica i šećera?"></textarea></div>
       <p class="form-note full privacy-reference">Slanjem upita Vaše osobne podatke koristimo radi odgovora na upit, pripreme ponude i eventualne realizacije narudžbe.</p>
       <p class="form-note full">Slanje zahtjeva ne mijenja automatski postojeći dogovor. Potvrdit ćemo vam novu količinu i datum početka promjene.</p>
+      <p class="form-note full">Za statistiku odvojeno brojimo započete i poslane upite, bez sadržaja obrasca.</p>
       <div class="full turnstile-field"><div class="cf-turnstile" data-sitekey="0x4AAAAAAF1Eb1ddCsGIbIWn"></div><p class="form-note">Dovršite sigurnosnu provjeru prije slanja upita.</p></div>
       <div class="full form-actions"><button class="btn primary" type="submit">Zatraži promjenu količine <span aria-hidden="true">↗</span></button></div>
     </form>
@@ -93,7 +92,7 @@
         </div>
       </div>
     </div>
-    <div class="hero-machines-below" id="header-blog-lavazzablue"><img src="Lavazza%20Machines%20on%20Transparent%20Display.webp" alt="Lavazza BLUE — kava i aparati" width="1200" height="611" fetchpriority="high" decoding="async"></div>
+    <div class="hero-machines-below" id="header-blog-lavazzablue"><img srcset="/assets/aparati-480.webp 480w, /assets/aparati-800.webp 800w, /assets/aparati-1200.webp 1200w, /Lavazza%20Machines%20on%20Transparent%20Display.webp 1671w" sizes="(max-width:700px) 70vw, min(70vw, 1080px)" src="Lavazza%20Machines%20on%20Transparent%20Display.webp" alt="Lavazza BLUE — kava i aparati" width="1671" height="941" fetchpriority="high" decoding="async"></div>
   </section>
 
   <section class="section how-section" id="kako-radi"><div class="section-heading"><h2>Naručite aparat i kapsule <span>u 3 koraka</span></h2></div><div class="steps"><article><b>01</b><h3>Odaberite aparat</h3><p>Usporedite dva modela i navedene mjesečne količine.</p></article><article><b>02</b><h3>Ispunite obrazac</h3><p>Ostavite kontakt i napišite je li ponuda za dom ili poslovni prostor.</p></article><article><b>03</b><h3>Potvrdimo uvjete</h3><p>Prije dogovora potvrđujemo dostupnost, količinu kapsula i uvjete korištenja.</p></article></div></section>
@@ -187,12 +186,12 @@
           <img class="model-image-main" src="LB1300 Classy Soul-1.webp?v=20261025" alt="Lavazza LB 1300C Soul" width="1024" height="768" loading="eager" decoding="async">
         </div>
         <div class="machine-details">
-          <p class="machine-intro">Lavazza LB 1300C Soul kompaktan je aparat za kapsule Lavazza BLUE, namijenjen uredima, recepcijama, apartmanima i drugim prostorima s umjerenom potrošnjom kave. Dodirno sučelje omogućuje jednostavan odabir napitka, a funkcija Temperature Boost i podesiva temperatura pomažu prilagoditi šalicu vlastitom ukusu. Elegantan dizajn i osvijetljeno područje za šalicu praktični su i u manjim prostorima.</p>
+          <p class="machine-intro">Soul zauzima samo 16,3 cm širine pa lako stane na kuhinjski pult ili recepciju. Na dodirnoj ploči odaberite espresso ili dulju kavu i prilagodite temperaturu.</p>
           <ul class="machine-highlights">
             <li><strong>6 odabira napitka:</strong> espresso 30 ml, espresso lungo 45 ml, lungo 90 ml, do 150 ml te dvije opcije za posebne napitke od 50 ml i 120 ml</li>
             <li><strong>Kompaktan format:</strong> širina samo 16,3 cm, uz spremnik za vodu od 1,6 l</li>
             <li><strong>Prilagodljiva priprema:</strong> dodirno upravljanje, programabilne doze i funkcija pojačanja temperature</li>
-            <li><strong>Jednostavnije održavanje:</strong> uklonjiva posuda za iskorištene kapsule; kapacitet se u prodajnim izvorima navodi kao 10–15 kapsula, ovisno o izvedbi</li>
+            <li><strong>Jednostavnije održavanje:</strong> uklonjiva posuda prima 10–15 iskorištenih kapsula, ovisno o izvedbi</li>
           </ul>
           <details class="machine-specs">
             <summary>Tehničke karakteristike</summary>
@@ -229,7 +228,7 @@
         </div>
         <div class="machine-details">
           
-          <p class="machine-intro">Lavazza LB 2600 Magystra je profesionalni aparat namijenjen uredima, poslovnim prostorima i manjim zajednicama kojima treba veći izbor napitaka. Koristi kapsule sustava Lavazza BLUE i automatski izbacuje iskorištene kapsule. Veliki upravljački panel omogućuje jednostavan odabir unaprijed programiranih recepata, uključujući espresso, dužu kavu, cappuccino i latte macchiato. Spremnik za vodu od 3,6 litara pogodan je za učestalu svakodnevnu upotrebu.</p>
+          <p class="machine-intro">Magystra je praktična za ured u kojem se pije više kava zaredom. Spremnik prima 3,6 litara vode, a uz odgovarajuću opremu možete pripremiti i cappuccino ili latte macchiato.</p>
           <ul class="machine-highlights">
             <li><strong>Širok izbor napitaka:</strong> espresso, produženi espresso, duga kava, cappuccino, veliki cappuccino, latte macchiato i čokoladni napitci</li>
             <li><strong>Veliki spremnik vode:</strong> 3,6 l; proizvođač navodi više od 100 espressa po punjenju, ovisno o dozi</li>
@@ -257,7 +256,7 @@
             </dl>
           </details>
           <button class="btn primary machine-select model-select" type="button" data-model="Lavazza LB 2600 Magystra">Odaberite ovaj aparat <span aria-hidden="true">↗</span></button>
-          <p class="machine-note"><strong>Važno:</strong> Lavazza LB 2600 Magystra prodaje se u različitim konfiguracijama. Spremnici za topljive sastojke i modul za svježe mlijeko ovise o konkretnoj izvedbi i nisu nužno uključeni u svaki uređaj. Prije isporuke provjerava se tipska pločica i stvarna oprema aparata.</p>
+          <p class="machine-note">Spremnici za sastojke u prahu i modul za svježe mlijeko ovise o izvedbi. Prije isporuke provjeravamo oznaku i opremu aparata.</p>
         </div>
       </article>
     </div>
@@ -267,6 +266,7 @@
     <div class="capsule-heading">
       <p class="eyebrow" style="color:#003da5;font-weight:700">LAVAZZA BLUE</p>
       <h2>IZBOR <span>KAPSULA</span></h2>
+      <p class="capsule-order-rule">Novi korisnici naručuju kapsule uz aparat. Postojeći korisnici mogu naručiti i samo kapsule.</p>
       <p><a href="/lavazza-blue-kapsule-zagreb" style="color:#003da5;text-decoration:underline">Usporedite okuse svih šest vrsta kapsula</a></p>
     </div>
     <div class="blue-capsule-gallery" aria-label="Izbor kapsula Lavazza BLUE">
@@ -277,7 +277,6 @@
       <button class="capsule-select" type="button" data-capsule="Lavazza Blue Milano Espresso 100 kom" aria-label="Odaberi ovu vrstu kapsula"></button>
       <div class="capsule-selected-count" aria-live="polite">Odabrano</div>
       <div class="capsule-quantity-control" aria-label="Lavazza Blue Milano Espresso 100 kom, odabrano 0 kutija"><button type="button" class="capsule-quantity-minus" aria-label="Smanji količinu" disabled>−</button><span class="capsule-quantity-count" aria-live="polite">0</span><button type="button" class="capsule-quantity-plus" aria-label="Povećaj količinu">+</button></div>
-       <p class="capsule-order-rule">Kapsule se naručuju uz odabrani aparat i nisu dostupne za zasebnu narudžbu. Postojeći korisnici mogu naručiti kapsule zasebno.</p>
     </div>
     <div class="blue-capsule-gallery" aria-label="Lavazza Blue Napoli Espresso 100 kom">
       <h3 class="blue-capsule-title">Lavazza Blue Napoli Espresso 100 kom</h3>
@@ -287,7 +286,6 @@
       <button class="capsule-select" type="button" data-capsule="Lavazza Blue Napoli Espresso 100 kom" aria-label="Odaberi ovu vrstu kapsula"></button>
       <div class="capsule-selected-count" aria-live="polite">Odabrano</div>
       <div class="capsule-quantity-control" aria-label="Lavazza Blue Napoli Espresso 100 kom, odabrano 0 kutija"><button type="button" class="capsule-quantity-minus" aria-label="Smanji količinu" disabled>−</button><span class="capsule-quantity-count" aria-live="polite">0</span><button type="button" class="capsule-quantity-plus" aria-label="Povećaj količinu">+</button></div>
-       <p class="capsule-order-rule">Kapsule se naručuju uz odabrani aparat i nisu dostupne za zasebnu narudžbu. Postojeći korisnici mogu naručiti kapsule zasebno.</p>
     </div>
     <div class="blue-capsule-gallery" aria-label="Lavazza Blue Roma Espresso 100 kom">
       <h3 class="blue-capsule-title">Lavazza Blue Roma Espresso 100 kom</h3>
@@ -297,7 +295,6 @@
       <button class="capsule-select" type="button" data-capsule="Lavazza Blue Roma Espresso 100 kom" aria-label="Odaberi ovu vrstu kapsula"></button>
       <div class="capsule-selected-count" aria-live="polite">Odabrano</div>
       <div class="capsule-quantity-control" aria-label="Lavazza Blue Roma Espresso 100 kom, odabrano 0 kutija"><button type="button" class="capsule-quantity-minus" aria-label="Smanji količinu" disabled>−</button><span class="capsule-quantity-count" aria-live="polite">0</span><button type="button" class="capsule-quantity-plus" aria-label="Povećaj količinu">+</button></div>
-       <p class="capsule-order-rule">Kapsule se naručuju uz odabrani aparat i nisu dostupne za zasebnu narudžbu. Postojeći korisnici mogu naručiti kapsule zasebno.</p>
     </div>
     <div class="blue-capsule-gallery" aria-label="Lavazza Blue Venezia Espresso 100 kom">
       <h3 class="blue-capsule-title">Lavazza Blue Venezia Espresso 100 kom</h3>
@@ -307,7 +304,6 @@
       <button class="capsule-select" type="button" data-capsule="Lavazza Blue Venezia Espresso 100 kom" aria-label="Odaberi ovu vrstu kapsula"></button>
       <div class="capsule-selected-count" aria-live="polite">Odabrano</div>
       <div class="capsule-quantity-control" aria-label="Lavazza Blue Venezia Espresso 100 kom, odabrano 0 kutija"><button type="button" class="capsule-quantity-minus" aria-label="Smanji količinu" disabled>−</button><span class="capsule-quantity-count" aria-live="polite">0</span><button type="button" class="capsule-quantity-plus" aria-label="Povećaj količinu">+</button></div>
-       <p class="capsule-order-rule">Kapsule se naručuju uz odabrani aparat i nisu dostupne za zasebnu narudžbu. Postojeći korisnici mogu naručiti kapsule zasebno.</p>
     </div>
     <div class="blue-capsule-gallery" aria-label="Lavazza Blue Venezia Lungo 100 kom">
       <h3 class="blue-capsule-title">Lavazza Blue Venezia Lungo 100 kom</h3>
@@ -317,7 +313,6 @@
       <button class="capsule-select" type="button" data-capsule="Lavazza Blue Venezia Lungo 100 kom" aria-label="Odaberi ovu vrstu kapsula"></button>
       <div class="capsule-selected-count" aria-live="polite">Odabrano</div>
       <div class="capsule-quantity-control" aria-label="Lavazza Blue Venezia Lungo 100 kom, odabrano 0 kutija"><button type="button" class="capsule-quantity-minus" aria-label="Smanji količinu" disabled>−</button><span class="capsule-quantity-count" aria-live="polite">0</span><button type="button" class="capsule-quantity-plus" aria-label="Povećaj količinu">+</button></div>
-       <p class="capsule-order-rule">Kapsule se naručuju uz odabrani aparat i nisu dostupne za zasebnu narudžbu. Postojeći korisnici mogu naručiti kapsule zasebno.</p>
     </div>
     <div class="blue-capsule-gallery" aria-label="Lavazza Blue Espresso Decaffeinato bez kofeina 100 kom">
       <h3 class="blue-capsule-title">Lavazza Blue Espresso Decaffeinato 100 kom</h3>
@@ -327,12 +322,11 @@
       <button class="capsule-select" type="button" data-capsule="Lavazza Blue Espresso Decaffeinato kapsule (bez kofeina) 100% Arabica 100 kom" aria-label="Odaberi ovu vrstu kapsula"></button>
       <div class="capsule-selected-count" aria-live="polite">Odabrano</div>
       <div class="capsule-quantity-control" aria-label="Lavazza Blue Espresso Decaffeinato kapsule (bez kofeina) 100% Arabica 100 kom, odabrano 0 kutija"><button type="button" class="capsule-quantity-minus" aria-label="Smanji količinu" disabled>−</button><span class="capsule-quantity-count" aria-live="polite">0</span><button type="button" class="capsule-quantity-plus" aria-label="Povećaj količinu">+</button></div>
-       <p class="capsule-order-rule">Kapsule se naručuju uz odabrani aparat i nisu dostupne za zasebnu narudžbu. Postojeći korisnici mogu naručiti kapsule zasebno.</p>
     </div>
     <p id="online-order-limit" role="status" style="grid-column:1/-1;color:#003da5" hidden>U obrascu možete odabrati najviše 20 kutija. Za veće količine javite se na <a href="mailto:zagrebfinakava@proton.me">zagrebfinakava@proton.me</a>.</p>
     <div class="capsule-section-notes">
-      <p class="capsule-section-note"><strong>NAPOMENA:</strong> Za aparat Lavazza LB 2600 Magystra potrebno je, uz kapsule, naručiti mlijeko i čokoladu u prahu da bi aparat posluživao različite kombinacije napitaka. Oboje se naručuje prema potrebi ovisno o količini potrošnje i naplaćuje se zasebno od espresso kapsula.</p>
-      <p class="capsule-section-note">Isto tako prema potrebi, a naplaćuju se dodatno na cijenu kapsule, mogu se naručiti papirnate čaše za kavu, žličice i šećer.</p>
+      <p class="capsule-section-note">Za mliječne i čokoladne napitke na Magystri posebno se naručuju i plaćaju mlijeko i čokolada u prahu.</p>
+      <p class="capsule-section-note">Papirnate čaše, žličice i šećer dostupni su uz nadoplatu.</p>
     </div>
   </section>
 
@@ -360,7 +354,7 @@
       <div class="field full"><label for="message">Poruka</label><textarea id="message" name="Poruka" rows="4" placeholder="Primjerice, u kojem periodu želite aparat za kavu? Trebate li i koliko mlijeka i čokolade u prahu te dodataka poput čaša, žličica i šećera?"></textarea></div>
       <p class="form-note full">Sva polja označena zvjezdicom (*) obavezna su.</p>
       <p class="form-note full privacy-reference">Slanjem upita Vaše osobne podatke koristimo radi odgovora na upit, pripreme ponude i eventualne realizacije narudžbe.</p>
-      <p class="form-note full">Podaci se šalju sigurnom vezom radi obrade vašeg upita.</p>
+      <p class="form-note full">Za statistiku odvojeno brojimo započete i poslane upite, bez sadržaja obrasca.</p>
       <div class="full turnstile-field"><div class="cf-turnstile" data-sitekey="0x4AAAAAAF1Eb1ddCsGIbIWn"></div><p class="form-note">Dovršite sigurnosnu provjeru prije slanja upita.</p></div>
       <div class="full form-actions"><button class="btn primary" type="submit" aria-disabled="true">Pošalji upit <span>↗</span></button><p id="status" class="status" role="status"></p></div>
     </form>
@@ -372,9 +366,17 @@
     </div>
   </section>
 
+  <section class="section zfk-faq" id="pitanja" aria-labelledby="faq-title">
+    <h2 id="faq-title">Česta pitanja</h2>
+    <details><summary>Što znači aparat za kavu bez naknade?</summary><p>Za korištenje aparata nema zasebne naknade. Mjesečno kupujete najmanje 2 kutije za Soul ili 4 za Magystru. Svaka kutija sadrži 100 kapsula.</p></details>
+    <details><summary>Mogu li kombinirati različite okuse?</summary><p>Da. Za Soul možete, primjerice, odabrati jednu kutiju Roma Espresso i jednu kutiju Venezia Lungo. <a href="/lavazza-blue-kapsule-zagreb">Usporedite svih šest okusa</a>.</p></details>
+    <details><summary>Kako mogu naručiti samo kapsule?</summary><p>Ako već koristite naš aparat, na vrhu stranice odaberite „Postojeći korisnik”. Za prvu narudžbu odaberite aparat i kapsule zajedno.</p></details>
+    <details><summary>Kako provjeriti dostavu i održavanje u Zagrebu i okolici?</summary><p>U <a href="#narudzba">upitu</a> odaberite „Imam pitanje o ponudi” i navedite kvart ili mjesto. Prije dogovora provjerit ćemo dostupnost aparata te uvjete dostave i održavanja za vašu lokaciju.</p></details>
+    <details><summary>Što ako trebam više od 20 kutija mjesečno?</summary><p>Pišite nam na <a href="mailto:zagrebfinakava@proton.me">zagrebfinakava@proton.me</a>. Navedite željeni model, broj kutija i mjesto korištenja.</p></details>
+  </section>
 </main>
-<footer id="kontakt"><nav aria-label="Korisne informacije o ponudi" style="display:flex;flex-wrap:wrap;gap:12px;padding:18px 0"><a href="/aparati-za-kavu-za-urede">Aparati za urede</a><a href="/aparati-za-kavu-za-apartmane">Aparati za apartmane</a><a href="/lavazza-blue-kapsule-zagreb">Lavazza BLUE kapsule Zagreb</a><a href="/fina-kava-zagreb">Fina kava u Zagrebu</a></nav><div class="footer-main"><a class="brand footer-brand" href="#pocetna"><span class="mark">ZFK</span><span class="brand-name">ZAGREB FINA KAVA</span></a><p>Lavazza Blue aparati i kapsule za dom i poslovne prostore.</p><a class="footer-top" href="#pocetna">Povratak na vrh ↑</a></div><p class="copyright">© <span id="year"></span> ZFK — Zagreb Fina Kava</p><p class="footer-domain"><a href="https://zagrebfinakava.com">zagrebfinakava.com</a></p></footer>
-<script src="script.js?v=20261214-vodic-1"></script>
+<footer id="kontakt"><nav aria-label="Korisne informacije o ponudi" style="display:flex;flex-wrap:wrap;gap:12px;padding:18px 0"><a href="#pitanja">Česta pitanja</a><a href="/aparati-za-kavu-za-urede">Aparati za urede</a><a href="/aparati-za-kavu-za-apartmane">Aparati za apartmane</a><a href="/lavazza-blue-kapsule-zagreb">Lavazza BLUE kapsule Zagreb</a><a href="/fina-kava-zagreb">Fina kava u Zagrebu</a></nav><div class="footer-main"><a class="brand footer-brand" href="#pocetna"><span class="mark">ZFK</span><span class="brand-name">ZAGREB FINA KAVA</span></a><p>Lavazza Blue aparati i kapsule za dom i poslovne prostore.</p><a class="footer-top" href="#pocetna">Povratak na vrh ↑</a></div><p class="copyright">© <span id="year"></span> ZFK — Zagreb Fina Kava</p><p class="footer-domain"><a href="https://zagrebfinakava.com">zagrebfinakava.com</a></p></footer>
+<script src="script.min.js?v=20261220a"></script>
  <script src="machine-lightbox.js?v=20261101-1"></script>
  <script src="machine-selection-scroll.js?v=20261101-3"></script>
 </body>
