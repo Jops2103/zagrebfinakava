@@ -1,3 +1,4 @@
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url('/assets/dm-sans-hr.woff2') format('woff2')}
 .guide { background:#f4f5f6; color:#202631; font: 16px/1.6 "DM Sans",sans-serif; margin:0 }
 .guide .wrap { width:min(1120px,92%); margin:auto }
 .guide .bar, .guide .links { display:flex; align-items:center; gap:20px; flex-wrap:wrap }

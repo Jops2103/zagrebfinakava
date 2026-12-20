@@ -149,113 +149,7 @@ window.matchMedia('(min-width: 701px)').addEventListener('change', event => {
   if (event.matches) closeMenu();
 });
 
-// Enlarge product and hero photos on click; close with Escape or backdrop.
-(function setupImageLightbox(){
-  const images = Array.from(document.querySelectorAll('.product-gallery img, .hero-product-image'));
-  if (!images.length) return;
-  const overlay = document.createElement('div');
-  overlay.className = 'image-lightbox';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'Uvećana fotografija proizvoda');
-  const enlarged = document.createElement('img');
-  const close = document.createElement('button');
-  close.className = 'image-lightbox-close';
-  close.type = 'button';
-  close.setAttribute('aria-label', 'Zatvori uvećanu fotografiju');
-  close.textContent = '×';
-  const caption = document.createElement('p');
-  caption.className = 'image-lightbox-caption';
-  const previous = document.createElement('button');
-  previous.className = 'image-lightbox-nav image-lightbox-previous';
-  previous.type = 'button';
-  previous.setAttribute('aria-label', 'Prethodna fotografija');
-  previous.textContent = '‹';
-  const next = document.createElement('button');
-  next.className = 'image-lightbox-nav image-lightbox-next';
-  next.type = 'button';
-  next.setAttribute('aria-label', 'Sljedeća fotografija');
-  next.textContent = '›';
-  overlay.append(enlarged, previous, next, close, caption);
-  document.body.append(overlay);
-  let previousFocus = null;
-  let activeImages = [];
-  let activeIndex = 0;
 
-  function showImage(index) {
-    if (!activeImages.length) return;
-    activeIndex = (index + activeImages.length) % activeImages.length;
-    const image = activeImages[activeIndex];
-    enlarged.src = image.currentSrc || image.src;
-    enlarged.alt = image.alt || 'Uvećana fotografija proizvoda';
-    caption.textContent = (image.classList.contains('hero-product-image') ? 'Lavazza BLUE' : (image.alt || '')) +
-      (activeImages.length > 1 ? ` · ${activeIndex + 1} / ${activeImages.length}` : '');
-    const hasNavigation = activeImages.length > 1;
-    previous.hidden = !hasNavigation;
-    next.hidden = !hasNavigation;
-  }
-  function openImage(image) {
-    previousFocus = document.activeElement;
-    const gallery = image.closest('.product-gallery, .model-image-gallery, .capsule-gallery');
-    activeImages = gallery
-      ? Array.from(gallery.querySelectorAll('img'))
-      : [image];
-    activeIndex = Math.max(0, activeImages.indexOf(image));
-    showImage(activeIndex);
-    overlay.classList.add('open');
-    document.body.classList.add('lightbox-open');
-    close.focus();
-  }
-  function closeImage() {
-    overlay.classList.remove('open');
-    document.body.classList.remove('lightbox-open');
-    enlarged.removeAttribute('src');
-    activeImages = [];
-    if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
-  }
-  previous.addEventListener('click', () => showImage(activeIndex - 1));
-  next.addEventListener('click', () => showImage(activeIndex + 1));
-  images.forEach(image => {
-    image.tabIndex = 0;
-    image.setAttribute('role', 'button');
-    image.setAttribute('aria-label', (image.alt || 'Fotografija proizvoda') + ' — kliknite za uvećanje');
-    image.addEventListener('click', () => openImage(image));
-    image.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        openImage(image);
-      }
-    });
-  });
-  close.addEventListener('click', closeImage);
-  overlay.addEventListener('click', event => {
-    if (event.target === overlay) closeImage();
-  });
-
-  // On touchscreens, swipe left/right in the enlarged image to browse the same gallery.
-  let touchStartX = 0;
-  let touchStartY = 0;
-  overlay.addEventListener('touchstart', event => {
-    if (!overlay.classList.contains('open') || !event.changedTouches.length) return;
-    touchStartX = event.changedTouches[0].clientX;
-    touchStartY = event.changedTouches[0].clientY;
-  }, {passive:true});
-  overlay.addEventListener('touchend', event => {
-    if (!overlay.classList.contains('open') || !event.changedTouches.length || activeImages.length < 2) return;
-    const dx = event.changedTouches[0].clientX - touchStartX;
-    const dy = event.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      showImage(activeIndex + (dx < 0 ? 1 : -1));
-    }
-  }, {passive:true});
-
-  document.addEventListener('keydown', event => {
-    if (!overlay.classList.contains('open')) return;
-    if (event.key === 'Escape') closeImage();
-    else if (event.key === 'ArrowLeft' && activeImages.length > 1) showImage(activeIndex - 1);
-    else if (event.key === 'ArrowRight' && activeImages.length > 1) showImage(activeIndex + 1);
-  });
-})();
 
 
 // Copy the direct email address for visitors who prefer ordering by email.
@@ -1013,154 +907,6 @@ if (capsuleFromDetail && capsuleField && topicField) {
 /* Native page scrolling; only in-page actions use the browser's gentle smooth-scroll behavior. */
 
 
-/* Hero slideshow: slow crossfades, with a pause control and reduced-motion support. */
-(function setupHeroSlideshow(){
-  const gallery = document.querySelector('.hero-photo');
-  if (!gallery) return;
-  const slides = Array.from(gallery.querySelectorAll('[data-hero-slide]'));
-  const toggle = document.getElementById('hero-slideshow-toggle');
-  const counter = document.getElementById('hero-slide-count');
-  const progress = gallery.querySelector('.hero-slide-progress');
-  if (slides.length < 2) return;
-
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let activeSlide = slides.find(slide => slide.classList.contains('is-active')) || slides[0];
-  let timer = null;
-  let paused = reduceMotion.matches;
-  const intervalMs = 6200;
-
-  function availableSlides(){
-    return slides.filter(slide => slide.dataset.failed !== 'true');
-  }
-  function renderCounter(){
-    const available = availableSlides();
-    const position = Math.max(0, available.indexOf(activeSlide)) + 1;
-    if (counter) counter.textContent = String(position).padStart(2,'0') + ' / ' + String(available.length).padStart(2,'0');
-  }
-  function activate(slide){
-    if (!slide || slide.dataset.failed === 'true') return;
-    activeSlide = slide;
-    slides.forEach(item => {
-      const active = item === slide;
-      item.classList.toggle('is-active', active);
-      item.setAttribute('aria-hidden', active ? 'false' : 'true');
-      item.tabIndex = active ? 0 : -1;
-    });
-    renderCounter();
-    gallery.classList.remove('hero-slideshow-running');
-    if (progress) progress.offsetWidth;
-    if (!paused && !reduceMotion.matches) requestAnimationFrame(() => gallery.classList.add('hero-slideshow-running'));
-  }
-  function advance(){
-    const available = availableSlides();
-    if (available.length < 2) return;
-    const current = available.indexOf(activeSlide);
-    activate(available[(current + 1 + available.length) % available.length]);
-  }
-  function stop(){
-    if (timer) window.clearInterval(timer);
-    timer = null;
-    gallery.classList.remove('hero-slideshow-running');
-  }
-  function start(){
-    stop();
-    if (paused || reduceMotion.matches || document.hidden || availableSlides().length < 2) return;
-    gallery.classList.add('hero-slideshow-running');
-    timer = window.setInterval(advance, intervalMs);
-  }
-
-  slides.forEach(slide => {
-    slide.addEventListener('error', () => {
-      const wasActive = slide === activeSlide;
-      slide.dataset.failed = 'true';
-      slide.style.display = 'none';
-      if (wasActive) {
-        const next = availableSlides()[0];
-        if (next) activate(next);
-      }
-      renderCounter();
-      start();
-    }, {once:true});
-    slide.tabIndex = slide === activeSlide ? 0 : -1;
-    slide.setAttribute('aria-hidden', slide === activeSlide ? 'false' : 'true');
-  });
-
-  if (toggle){
-    toggle.hidden = reduceMotion.matches;
-    toggle.addEventListener('click', () => {
-      paused = !paused;
-      toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
-      toggle.setAttribute('aria-label', paused ? 'Nastavi izmjenu fotografija' : 'Pauziraj izmjenu fotografija');
-      toggle.querySelector('span').textContent = paused ? '▶' : 'Ⅱ';
-      if (paused) stop(); else start();
-    });
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop(); else start();
-  });
-  if (typeof reduceMotion.addEventListener === 'function'){
-    reduceMotion.addEventListener('change', event => {
-      if (toggle) toggle.hidden = event.matches;
-      if (event.matches){ paused = true; stop(); }
-      else { paused = false; start(); }
-    });
-  }
-  renderCounter();
-  start();
-})();
-
-/* Gentle image parallax for the full-width video thumbnail; the PLAY link opens YouTube in a new tab. */
-(function setupFilmImageParallax(){
-  const section = document.getElementById('lavazza-film');
-  const image = section && section.querySelector('.film-banner-image');
-  if (!section || !image) return;
-
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (reduceMotion.matches) return;
-  let framePending = false;
-
-  function updateImagePosition(){
-    framePending = false;
-    const rect = section.getBoundingClientRect();
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    if (rect.bottom < 0 || rect.top > viewportHeight) return;
-    const progress = Math.max(0, Math.min(1, (viewportHeight - rect.top) / (viewportHeight + rect.height)));
-    // Stronger parallax: the enlarged photo travels upward as the page scrolls down.
-    const shift = (progress - 0.5) * -260;
-    image.style.setProperty('--film-image-shift', shift.toFixed(1) + 'px');
-  }
-  function requestUpdate(){
-    if (framePending) return;
-    framePending = true;
-    window.requestAnimationFrame(updateImagePosition);
-  }
-  window.addEventListener('scroll', requestUpdate, {passive:true});
-  window.addEventListener('resize', requestUpdate);
-  updateImagePosition();
-})();
-
-
-/* On phones, move the same PLAY link onto the hero photo; restore it to the capsule banner on wider screens. */
-(function placeMobilePlayOnHeroImage(){
-  const play = document.querySelector('#lavazza-film .film-banner-play');
-  const banner = document.querySelector('#lavazza-film .film-banner');
-  const heroImage = document.querySelector('.hero-image-wrap');
-  if (!play || !banner || !heroImage) return;
-
-  const mobile = window.matchMedia('(max-width: 700px), (orientation: landscape) and (max-height: 520px)');
-  function place(){
-    if (mobile.matches){
-      if (play.parentElement !== heroImage) heroImage.appendChild(play);
-    } else if (play.parentElement !== banner){
-      banner.appendChild(play);
-    }
-  }
-  place();
-  if (typeof mobile.addEventListener === 'function') mobile.addEventListener('change', place);
-  else if (typeof mobile.addListener === 'function') mobile.addListener(place);
-})();
-
-
 /* Mobile-specific scroll effects: lightweight reveal and subtle portrait hero parallax. */
 (function setupMobileScrollEffects(){
   const mobile = window.matchMedia('(max-width:700px)');
@@ -1189,35 +935,6 @@ if (capsuleFromDetail && capsuleField && topicField) {
     }));
   }
 
-  // Keep the parallax deliberately subtle and limited to portrait phones.
-  const portrait = window.matchMedia('(max-width:700px) and (orientation:portrait)');
-  const hero = document.querySelector('.hero-image-wrap');
-  const heroImage = hero && hero.querySelector('.hero-product-image');
-  if (!hero || !heroImage || reduceMotion.matches || !portrait.matches) return;
-
-  let framePending = false;
-  function updateParallax(){
-    framePending = false;
-    if (!portrait.matches || !mobile.matches || reduceMotion.matches) {
-      heroImage.style.removeProperty('--mobile-hero-shift');
-      return;
-    }
-    const rect = hero.getBoundingClientRect();
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    if (rect.bottom < 0 || rect.top > viewportHeight) return;
-    const distance = (viewportHeight * 0.5) - (rect.top + rect.height * 0.5);
-    const shift = Math.max(-12, Math.min(12, distance * -0.025));
-    heroImage.style.setProperty('--mobile-hero-shift', shift.toFixed(1) + 'px');
-  }
-  function scheduleParallax(){
-    if (framePending) return;
-    framePending = true;
-    window.requestAnimationFrame(updateParallax);
-  }
-  window.addEventListener('scroll', scheduleParallax, {passive:true});
-  window.addEventListener('resize', scheduleParallax);
-  if (typeof portrait.addEventListener === 'function') portrait.addEventListener('change', scheduleParallax);
-  updateParallax();
 })();
 
 
@@ -1674,4 +1391,45 @@ function updateChangeCapsuleField(){
       }
     });
   });
+})();
+
+// Load the verification script once, when a form approaches the viewport.
+(function setupInquiryForms() {
+  let loading = false;
+  function loadVerification() {
+    if (loading || window.turnstile) return;
+    loading = true;
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+    script.async = true;
+    script.onerror = () => {
+      loading = false;
+      script.remove();
+      document.querySelectorAll('.turnstile-field .form-note').forEach(note => {
+        note.textContent = 'Provjera se nije učitala. Pokušajte ponovno ili pišite na zagrebfinakava@proton.me.';
+      });
+    };
+    script.onload = () => document.querySelectorAll('.turnstile-field .form-note').forEach(note => {
+      note.textContent = 'Dovršite sigurnosnu provjeru prije slanja upita.';
+    });
+    document.head.append(script);
+  }
+  const observer = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) loadVerification();
+  }, {rootMargin:'550px'});
+  for (const [id,kind] of [['order-form','new'],['customer-change-form','existing']]) {
+    const form = document.getElementById(id);
+    if (!form) continue;
+    if (observer) observer.observe(form);
+    else loadVerification();
+    form.addEventListener('focusin', loadVerification);
+    let started = false;
+    form.addEventListener('input', event => {
+      if (!event.isTrusted || started || !event.target.matches('input:not([type=hidden]),textarea,select')) return;
+      started = true;
+      fetch('/api/form-start?kind=' + kind, {
+        method:'POST',credentials:'omit',keepalive:true,referrerPolicy:'no-referrer'
+      }).catch(() => {});
+    });
+  }
 })();
